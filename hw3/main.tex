@@ -1,0 +1,540 @@
+\documentclass[11pt, a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{dsfont}
+\usepackage[english]{babel}
+\usepackage[margin=1in, headheight=14pt]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+
+
+\definecolor{eurecomblue}{RGB}{0, 84, 159}
+\definecolor{codebackground}{RGB}{245, 245, 245}
+\definecolor{boxcolor}{RGB}{240, 248, 255}
+
+% Math packages
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{mathtools}
+
+% Tables
+\usepackage{booktabs}
+\usepackage{tabularx}
+
+% Code listings
+\usepackage{listings}
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebackground},
+  frame=single,
+  breaklines=true,
+  breakatwhitespace=true,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\color{blue},
+  commentstyle=\color{gray},
+  stringstyle=\color{red},
+  showstringspaces=false,
+  captionpos=b,
+  xleftmargin=2em,
+  framexleftmargin=1.5em
+}
+
+% Captions
+\usepackage[font=small, labelfont=bf, margin=1cm]{caption}
+\usepackage{subcaption}
+
+% Hyperlinks
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=eurecomblue,
+  citecolor=eurecomblue,
+  urlcolor=eurecomblue,
+  pdftitle={Multi-User MISO Downlink},
+  pdfauthor={Vignesh Mohan}
+}
+\usepackage[capitalize, noabbrev]{cleveref}
+\renewcommand{\thesubsection}{\thesection(\alph{subsection})}
+
+% Custom commands
+\newcommand{\ML}{\text{ML}}
+\newcommand{\argmax}{\operatorname*{argmax}}
+\newcommand{\argmin}{\operatorname*{argmin}}
+\newcommand{\vect}[1]{\mathbf{#1}}
+
+\title{
+  \vspace*{\fill}
+  \begin{center}
+    \includegraphics[width=0.5\textwidth]{EURECOM_logo_L.png}
+  \end{center}
+  \vspace{1em}
+  {\huge \textbf{Signal Processing for Communications}} \\[0.3cm]
+  {\Large \textbf{Multi-User MISO Downlink}}
+  \\[0.2cm]
+  \vspace*{\fill}
+}
+
+\author{
+  \textbf{Vignesh Mohan} \\[0.1cm]
+  \texttt{vignesh.mohan@eurecom.fr}
+}
+
+\date{\today}
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+\newpage
+
+\section{Multi-User MISO Downlink: Reduced-Order Zero-Forcing Beamforming}\label{sec:roZF}
+
+I work with the MISO broadcast channel of Lecture~9, the single-cell downlink in which
+a base station with $N$ antennas serves $K$ single-antenna users. Writing $s_i$ for the
+zero-mean white stream of variance $p_i$ intended for user $i$, transmitted with the unit-norm
+$N\times1$ beamformer $\mathbf{g}_i$ and seen by user $k$ through the $1\times N$ channel
+$\mathbf{h}_k^H$, the received sample is
+\[
+  y_k
+  = \underbrace{\mathbf{h}_k^H\mathbf{g}_k\,s_k}_{\text{signal}}
+  + \underbrace{\sum_{i=1,\,i\neq k}^{K}\mathbf{h}_k^H\mathbf{g}_i\,s_i}_{\text{interference}}
+  + \underbrace{v_k}_{\text{noise}},
+\]
+with $v_k$ circularly complex Gaussian of variance $\sigma_k^2$, and all streams and noise
+mutually independent. The channels are $\mathbf{h}_k\sim\mathcal{CN}(0,\tfrac{\alpha_k}{N}I_N)$
+with $\alpha_k=\mathrm{E}\|\mathbf{h}_k\|^2$.
+
+\subsection{SINR at User $k$}\label{subsec:3a}
+
+I condition on the channel realization $\mathbf{h}_k$ so the only random quantities are the
+data streams and the noise. The $s_i$ are zero-mean, white, mutually independent, and
+independent of the noise ($\mathrm{E}[s_i s_j^*]=p_i\delta_{ij}$, $\mathrm{E}[s_i v_k^*]=0$),
+so the three contributions to $y_k$ are mutually uncorrelated and the power of $y_k$ splits
+termwise.
+
+The useful-signal power is
+\[
+  \mathrm{E}\big|\mathbf{h}_k^H\mathbf{g}_k\,s_k\big|^2
+  = |\mathbf{h}_k^H\mathbf{g}_k|^2\,\mathrm{E}|s_k|^2
+  = p_k\,|\mathbf{h}_k^H\mathbf{g}_k|^2 .
+\]
+In the interference term the cross-products between distinct streams vanish under
+$\mathrm{E}[s_i s_j^*]=p_i\delta_{ij}$, leaving only the diagonal:
+\[
+  \mathrm{E}\Big|\sum_{i\neq k}\mathbf{h}_k^H\mathbf{g}_i\,s_i\Big|^2
+  = \sum_{i\neq k}|\mathbf{h}_k^H\mathbf{g}_i|^2\,\mathrm{E}|s_i|^2
+  = \sum_{i\neq k}|\mathbf{h}_k^H\mathbf{g}_i|^2\,p_i ,
+\]
+while the noise contributes $\mathrm{E}|v_k|^2=\sigma_k^2$. Forming the ratio of signal power to
+interference-plus-noise power gives
+\begin{equation}\label{eq:sinr}
+  \boxed{\;
+  \mathrm{SINR}_k
+  = \frac{|\mathbf{h}_k^H\mathbf{g}_k|^2\,p_k}
+         {\displaystyle\sum_{i=1,\,i\neq k}^{K}|\mathbf{h}_k^H\mathbf{g}_i|^2\,p_i + \sigma_k^2}\; }
+\end{equation}
+
+\subsection{Degrees of Freedom in the Beamformer}\label{subsec:3b}
+
+An unconstrained $\mathbf{g}_k\in\mathbb{C}^N$ is described by $N$ complex parameters, i.e.
+$2N$ real parameters.
+
+The reduced-order design imposes on $\mathbf{g}_k^{\mathrm{ro}}$ the two constraints
+\begin{equation}\label{eq:roZF_constraints}
+  \mathbf{H}_{\mathcal{I}_k}^H\mathbf{g}_k^{\mathrm{ro}} = \mathbf{0},
+  \qquad \|\mathbf{g}_k^{\mathrm{ro}}\| = 1 .
+\end{equation}
+The zero-forcing condition
+$\mathbf{H}_{\mathcal{I}_k}^H\mathbf{g}_k^{\mathrm{ro}}=\mathbf{0}$ is a system of $K_k$ complex
+linear equations, i.e.\ $2K_k$ real constraints and it confines $\mathbf{g}_k^{\mathrm{ro}}$ to the
+orthogonal complement of the column space of $\mathbf{H}_{\mathcal{I}_k}$, a complex subspace of
+dimension $N-K_k$, hence $2(N-K_k)$ real parameters. The unit-norm condition
+$\|\mathbf{g}_k^{\mathrm{ro}}\|=1$ removes a real degree of freedom. Therefore the
+number of free real parameters left is
+\begin{equation}\label{eq:dof_count}
+  \boxed{\;2(N-K_k)-1\;}
+\end{equation}
+
+\subsection{SINR under the Reduced-Order ZF Constraint}\label{subsec:3c}
+
+Each reduced-order beamformer satisfies its own zero-forcing constraint
+$\mathbf{H}_{\mathcal{I}_i}^H\mathbf{g}_i^{\mathrm{ro}}=\mathbf{0}$, so $\mathbf{g}_i^{\mathrm{ro}}$
+places a null at every user in $\mathcal{I}_i$. Whenever $k\in\mathcal{I}_i$, the row
+$\mathbf{h}_k^H$ is one of the rows of $\mathbf{H}_{\mathcal{I}_i}^H$, hence
+$\mathbf{h}_k^H\mathbf{g}_i^{\mathrm{ro}}=0$ and that term drops out of the interference sum in
+\eqref{eq:sinr}. The interferers that do not null user $k$, those with $k\notin\mathcal{I}_i$,
+survive unchanged. Restricting the denominator accordingly gives
+\begin{equation}\label{eq:sinr_ro}
+  \boxed{\;
+  \mathrm{SINR}_k^{\mathrm{ro}}
+  = \frac{|\mathbf{h}_k^H\mathbf{g}_k^{\mathrm{ro}}|^2\,p_k}
+         {\displaystyle\sum_{\substack{i=1,\,i\neq k\\ k\notin\mathcal{I}_i}}^{K}
+            |\mathbf{h}_k^H\mathbf{g}_i^{\mathrm{ro}}|^2\,p_i + \sigma_k^2}\; }
+\end{equation}
+
+\subsection{Semi-Unitarity of $\overline{\mathbf{H}}$}\label{subsec:3d}
+
+I take a tall full-column-rank matrix $\mathbf{H}$ ($N\times K_k$) and its normalized version
+$\overline{\mathbf{H}}=\mathbf{H}\,(\mathbf{H}^H\mathbf{H})^{-H/2}$. Writing
+$A=\mathbf{H}^H\mathbf{H}$, the matrix $A$ is Hermitian positive definite (full column rank), so its
+square root and inverse square root are Hermitian and $A^{-H/2}=A^{-1/2}$. Thus
+$\overline{\mathbf{H}}=\mathbf{H}\,A^{-1/2}$ and $\overline{\mathbf{H}}^H=A^{-1/2}\mathbf{H}^H$.
+Multiplying out,
+\[
+  \overline{\mathbf{H}}^H\overline{\mathbf{H}}
+  = A^{-1/2}\,\mathbf{H}^H\mathbf{H}\,A^{-1/2}
+  = A^{-1/2}\,A\,A^{-1/2}
+  = A^{-1/2}\,A^{1/2}A^{1/2}\,A^{-1/2}
+  = I ,
+\]
+where I used that $A^{\pm1/2}$ commute (functions of the same Hermitian matrix). Hence
+\begin{equation}\label{eq:semiunitary}
+  \boxed{\;\overline{\mathbf{H}}^H\overline{\mathbf{H}} = I_{K_k}\; }
+\end{equation}
+which is the defining property of a semi-unitary matrix.
+
+\subsection{Projection onto $\mathcal{R}(\mathbf{H})$}\label{subsec:3e}
+
+Using the definition of the orthogonal projector from the problem description,
+$P_{\mathbf{H}}=\mathbf{H}(\mathbf{H}^H\mathbf{H})^{-1}\mathbf{H}^H=\mathbf{H}\,A^{-1}\,\mathbf{H}^H$.
+Substituting $\mathbf{H}=\overline{\mathbf{H}}\,A^{1/2}$ and using $A^{1/2}A^{-1}A^{1/2}=I$,
+\[
+  P_{\mathbf{H}}
+  = \overline{\mathbf{H}}\,A^{1/2}\,A^{-1}\,A^{1/2}\,\overline{\mathbf{H}}^H
+  = \overline{\mathbf{H}}\,\overline{\mathbf{H}}^H .
+\]
+On the other hand, the same projector formula applied directly to the semi-unitary $\overline{\mathbf{H}}$ collapses
+because its inner product matrix is the identity by \eqref{eq:semiunitary}:
+\[
+  P_{\overline{\mathbf{H}}}
+  = \overline{\mathbf{H}}\big(\overline{\mathbf{H}}^H\overline{\mathbf{H}}\big)^{-1}\overline{\mathbf{H}}^H
+  = \overline{\mathbf{H}}\,I^{-1}\,\overline{\mathbf{H}}^H
+  = \overline{\mathbf{H}}\,\overline{\mathbf{H}}^H .
+\]
+The two displays coincide, so
+\begin{equation}\label{eq:proj_equiv}
+  \boxed{\;P_{\mathbf{H}} = P_{\overline{\mathbf{H}}} = \overline{\mathbf{H}}\,\overline{\mathbf{H}}^H\; }
+\end{equation}
+
+\subsection{Resolution of Identity and $P_{\mathbf{H}}^{\perp}$}\label{subsec:3f}
+
+Let $\overline{\mathbf{H}}^{\perp}$ ($N\times(N-K_k)$) be the semi-unitary matrix whose columns form an
+orthonormal basis for the orthogonal complement of $\mathcal{R}(\mathbf{H})$. Semi-unitarity of each
+block gives $\overline{\mathbf{H}}^H\overline{\mathbf{H}}=I_{K_k}$ from \eqref{eq:semiunitary} and
+$\overline{\mathbf{H}}^{\perp H}\overline{\mathbf{H}}^{\perp}=I_{N-K_k}$, while the mutual orthogonality
+of the two subspaces gives $\overline{\mathbf{H}}^H\overline{\mathbf{H}}^{\perp}=\mathbf{0}$. 
+
+Stacking the blocks into the square matrix $U=[\,\overline{\mathbf{H}}\ \ \overline{\mathbf{H}}^{\perp}\,]$ and evaluating the matrix product $U^H U$ yields:
+\[
+  [\,\overline{\mathbf{H}}\ \ \overline{\mathbf{H}}^{\perp}\,]^H [\,\overline{\mathbf{H}}\ \ \overline{\mathbf{H}}^{\perp}\,]
+  = \begin{bmatrix}
+      \overline{\mathbf{H}}^H\overline{\mathbf{H}} & \overline{\mathbf{H}}^H\overline{\mathbf{H}}^{\perp}\\[2pt]
+      \overline{\mathbf{H}}^{\perp H}\overline{\mathbf{H}} & \overline{\mathbf{H}}^{\perp H}\overline{\mathbf{H}}^{\perp}
+    \end{bmatrix}
+  = \begin{bmatrix} I_{K_k} & \mathbf{0}\\ \mathbf{0} & I_{N-K_k}\end{bmatrix}
+  = I_N ,
+\]
+which proves the first identity. 
+
+Because $U$ is a square matrix and its left-inverse is $U^H$ (since $U^H U = I_N$), $U$ must be unitary. Thus, its right-inverse is also $U^H$, proving the second identity:
+\[
+  [\,\overline{\mathbf{H}}\ \ \overline{\mathbf{H}}^{\perp}\,][\,\overline{\mathbf{H}}\ \ \overline{\mathbf{H}}^{\perp}\,]^H = I_N .
+\]
+
+Expanding this same product blockwise and substituting $P_{\overline{\mathbf{H}}} = \overline{\mathbf{H}}\,\overline{\mathbf{H}}^H$ from \eqref{eq:proj_equiv} gives the third identity:
+\[
+  [\,\overline{\mathbf{H}}\ \ \overline{\mathbf{H}}^{\perp}\,][\,\overline{\mathbf{H}}\ \ \overline{\mathbf{H}}^{\perp}\,]^H
+  = \overline{\mathbf{H}}\,\overline{\mathbf{H}}^H
+  + \overline{\mathbf{H}}^{\perp}\overline{\mathbf{H}}^{\perp H}
+  = P_{\overline{\mathbf{H}}} + P_{\overline{\mathbf{H}}^{\perp}} .
+\]
+
+By equating the results of the second and third identities, I get:
+\[
+  I_N = P_{\overline{\mathbf{H}}} + P_{\overline{\mathbf{H}}^{\perp}} .
+\]
+Since $P_{\overline{\mathbf{H}}} = P_{\mathbf{H}}$ from \eqref{eq:proj_equiv}, I can rearrange this to solve for $P_{\overline{\mathbf{H}}^{\perp}}$, proving the final conclusion:
+\begin{equation}\label{eq:proj_perp}
+  \boxed{\;P_{\overline{\mathbf{H}}^{\perp}} = I_N - P_{\mathbf{H}} = P_{\mathbf{H}}^{\perp}\;}
+\end{equation}
+
+\subsection{Effect of Zero-Forcing on $\mathbf{g}_{k,\parallel}$ and $\mathbf{g}_{k,\perp}$}\label{subsec:3g}
+
+Using the reparameterization provided in the problem description, and writing for
+brevity $\overline{\mathbf{H}}\equiv\overline{\mathbf{H}}_{\mathcal{I}_k}$ and
+$\overline{\mathbf{H}}^{\perp}\equiv\overline{\mathbf{H}}^{\perp}_{\mathcal{I}_k}$, gives
+\begin{equation}\label{eq:reparam}
+  \mathbf{g}_k^{\mathrm{ro}}
+  = [\,\overline{\mathbf{H}}\ \ \overline{\mathbf{H}}^{\perp}\,]
+    \begin{bmatrix}\mathbf{g}_{k,\parallel}\\ \mathbf{g}_{k,\perp}\end{bmatrix}
+  = \overline{\mathbf{H}}\,\mathbf{g}_{k,\parallel} + \overline{\mathbf{H}}^{\perp}\mathbf{g}_{k,\perp},
+\end{equation}
+with $\mathbf{g}_{k,\parallel}\in\mathbb{C}^{K_k}$ and $\mathbf{g}_{k,\perp}\in\mathbb{C}^{N-K_k}$. 
+The zero-forcing constraint requires that $\mathbf{H}_{\mathcal{I}_k}^H\mathbf{g}_k^{\mathrm{ro}}=\mathbf{0}$. Since $\overline{\mathbf{H}} = \mathbf{H}_{\mathcal{I}_k} A^{-1/2}$, this is equivalent to requiring $\overline{\mathbf{H}}^H\mathbf{g}_k^{\mathrm{ro}}=\mathbf{0}$.
+
+If I multiply the reparameterized beamformer from the left by $\overline{\mathbf{H}}^H$, I can use the semi-unitarity property ($\overline{\mathbf{H}}^H\overline{\mathbf{H}} = I$) and the mutual orthogonality ($\overline{\mathbf{H}}^H\overline{\mathbf{H}}^{\perp} = \mathbf{0}$) to simplify the expression:
+\[
+  \overline{\mathbf{H}}^H\mathbf{g}_k^{\mathrm{ro}}
+  = (\overline{\mathbf{H}}^H\overline{\mathbf{H}})\,\mathbf{g}_{k,\parallel}
+  + (\overline{\mathbf{H}}^H\overline{\mathbf{H}}^{\perp})\,\mathbf{g}_{k,\perp}
+  = I\,\mathbf{g}_{k,\parallel} + \mathbf{0}\,\mathbf{g}_{k,\perp}
+  = \mathbf{g}_{k,\parallel}.
+\]
+
+Setting this equal to zero means that the zero-forcing constraint completely eliminates the parallel component, leaving us with $\mathbf{g}_{k,\parallel}=\mathbf{0}$.  As a result, the reparameterized reduced-order beamformer simplifies to just the orthogonal component:
+\begin{equation}\label{eq:gro_perp}
+  \boxed{\;\mathbf{g}_k^{\mathrm{ro}} = \overline{\mathbf{H}}^{\perp}_{\mathcal{I}_k}\,\mathbf{g}_{k,\perp}\;}
+\end{equation}
+
+\subsection{The Normalization Constraint in the Reduced Coordinates}\label{subsec:3h}
+
+I evaluate the beamformer norm directly from \eqref{eq:gro_perp}. Since $\overline{\mathbf{H}}^{\perp}$
+is semi-unitary, $\overline{\mathbf{H}}^{\perp H}\overline{\mathbf{H}}^{\perp}=I_{N-K_k}$, so
+\[
+  \|\mathbf{g}_k^{\mathrm{ro}}\|^2
+  = \mathbf{g}_{k,\perp}^H\,\overline{\mathbf{H}}^{\perp H}\overline{\mathbf{H}}^{\perp}\,\mathbf{g}_{k,\perp}
+  = \mathbf{g}_{k,\perp}^H\,\mathbf{g}_{k,\perp}
+  = \|\mathbf{g}_{k,\perp}\|^2 .
+\]
+The unit-norm requirement on $\mathbf{g}_k^{\mathrm{ro}}$ thus transfers verbatim to the free parameter:
+\begin{equation}\label{eq:norm_perp}
+  \boxed{\;\|\mathbf{g}_{k,\perp}\|^2 = 1\;}
+\end{equation}
+
+\subsection{The Reduced Optimization Problem}\label{subsec:3i}
+
+The remaining freedom is fixed by maximizing the received SNR
+\begin{equation}\label{eq:snr_ro_def}
+  \mathrm{SNR}_k^{\mathrm{ro}}
+  = \frac{|\mathbf{h}_k^H\mathbf{g}_k^{\mathrm{ro}}|^2\,p_k}{\sigma_k^2}
+\end{equation}
+under the constraint \eqref{eq:norm_perp}. Substituting \eqref{eq:gro_perp} into \eqref{eq:snr_ro_def},
+the signal strength becomes
+\[
+  |\mathbf{h}_k^H\mathbf{g}_k^{\mathrm{ro}}|^2
+  = \big|\mathbf{h}_k^H\,\overline{\mathbf{H}}^{\perp}_{\mathcal{I}_k}\,\mathbf{g}_{k,\perp}\big|^2 .
+\]
+The factor $p_k/\sigma_k^2$ is a fixed positive constant and does not affect the maximizer, so under the
+constraint \eqref{eq:norm_perp} the design reduces to
+\begin{equation}\label{eq:opt_problem}
+  \boxed{\;
+  \max_{\mathbf{g}_{k,\perp}\in\mathbb{C}^{N-K_k}}\
+  \big|\mathbf{h}_k^H\,\overline{\mathbf{H}}^{\perp}_{\mathcal{I}_k}\,\mathbf{g}_{k,\perp}\big|^2
+  \quad\text{subject to}\quad \|\mathbf{g}_{k,\perp}\|^2 = 1\; }
+\end{equation}
+The free parameters are the $N-K_k$ complex entries of $\mathbf{g}_{k,\perp}$, the cost is the received
+signal strength, and the only constraint is the unit-norm condition \eqref{eq:norm_perp}.
+
+\subsection{Closed-Form Reduced-Order Beamformer}\label{subsec:3j}
+
+To lighten the notation I write $P^{\perp}\equiv P^{\perp}_{\mathbf{H}_{\mathcal{I}_k}}$ and
+$\overline{\mathbf{H}}^{\perp}\equiv\overline{\mathbf{H}}^{\perp}_{\mathcal{I}_k}$, and I collect the
+effective channel seen by the free parameter,
+\[
+  \mathbf{c} \;=\; \overline{\mathbf{H}}^{\perp H}\mathbf{h}_k \;\in\;\mathbb{C}^{N-K_k},
+\]
+so the cost in \eqref{eq:opt_problem} reads $|\mathbf{h}_k^H\overline{\mathbf{H}}^{\perp}\mathbf{g}_{k,\perp}|^2
+=|\mathbf{c}^H\mathbf{g}_{k,\perp}|^2$. By the Cauchy--Schwarz inequality, for any unit-norm
+$\mathbf{g}_{k,\perp}$,
+\[
+  |\mathbf{c}^H\mathbf{g}_{k,\perp}|^2 \;\leq\; \|\mathbf{c}\|^2\,\|\mathbf{g}_{k,\perp}\|^2 = \|\mathbf{c}\|^2,
+\]
+with equality when $\mathbf{g}_{k,\perp}$ aligns with $\mathbf{c}$. The maximizer is therefore the
+matched filter on the effective channel,
+\[
+  \mathbf{g}_{k,\perp}^{\star} = \frac{\mathbf{c}}{\|\mathbf{c}\|}
+  = \frac{\overline{\mathbf{H}}^{\perp H}\mathbf{h}_k}{\|\overline{\mathbf{H}}^{\perp H}\mathbf{h}_k\|}.
+\]
+Substituting this back into my original expression for $\mathbf{g}_k^{\mathrm{ro}}$ from \eqref{eq:gro_perp}, and folding the semi-unitary blocks into the projector $P^{\perp}$, I get:
+\[
+  \mathbf{g}_k^{\mathrm{ro}}
+  = \overline{\mathbf{H}}^{\perp}\mathbf{g}_{k,\perp}^{\star}
+  = \frac{\overline{\mathbf{H}}^{\perp}\overline{\mathbf{H}}^{\perp H}\mathbf{h}_k}{\|\overline{\mathbf{H}}^{\perp H}\mathbf{h}_k\|}
+  = \frac{P^{\perp}\mathbf{h}_k}{\|\overline{\mathbf{H}}^{\perp H}\mathbf{h}_k\|}.
+\]
+I can simplify the denominator by evaluating its squared norm. Using the property $P^{\perp} = \overline{\mathbf{H}}^{\perp}\overline{\mathbf{H}}^{\perp H}$ and the Hermitian idempotency rule ($\mathbf{h}_k^H P^{\perp}\mathbf{h}_k = \|P^{\perp}\mathbf{h}_k\|^2$):
+\[
+  \|\overline{\mathbf{H}}^{\perp H}\mathbf{h}_k\|^2
+  = \mathbf{h}_k^H (\overline{\mathbf{H}}^{\perp}\overline{\mathbf{H}}^{\perp H}) \mathbf{h}_k
+  = \mathbf{h}_k^H P^{\perp}\mathbf{h}_k
+  = \|P^{\perp}\mathbf{h}_k\|^2.
+\]
+Taking the square root gives $\|\overline{\mathbf{H}}^{\perp H}\mathbf{h}_k\| = \|P^{\perp}\mathbf{h}_k\|$, so the normalization simplifies to:
+\begin{equation}\label{eq:gro_closed}
+  \boxed{\;
+  \mathbf{g}_k^{\mathrm{ro}}
+  = \frac{P^{\perp}_{\mathbf{H}_{\mathcal{I}_k}}\mathbf{h}_k}
+         {\|P^{\perp}_{\mathbf{H}_{\mathcal{I}_k}}\mathbf{h}_k\|}\;}
+\end{equation}
+
+\subsection{Signal Amplitude of the Reduced-Order Beamformer}\label{subsec:3k}
+
+To find the signal amplitude, I evaluate the inner product of the channel with the beamformer from \eqref{eq:gro_closed}:
+\[
+  \mathbf{h}_k^H\mathbf{g}_k^{\mathrm{ro}}
+  = \frac{\mathbf{h}_k^H P^{\perp}\mathbf{h}_k}{\|P^{\perp}\mathbf{h}_k\|}.
+\]
+As shown in the previous section, the numerator simplifies to a squared projector norm ($\mathbf{h}_k^H P^{\perp}\mathbf{h}_k=\|P^{\perp}\mathbf{h}_k\|^2$) due to Hermitian idempotency. Substituting this into the numerator allows me to cancel a factor of $\|P^{\perp}\mathbf{h}_k\|$, giving:
+\begin{equation}\label{eq:signal_amp}
+  \boxed{\;\mathbf{h}_k^H\mathbf{g}_k^{\mathrm{ro}} = \|P^{\perp}_{\mathbf{H}_{\mathcal{I}_k}}\mathbf{h}_k\|\;}
+\end{equation}
+
+\subsection{Average Signal Power}\label{subsec:3l}
+
+In the massive-MIMO regime, the per-realization powers in \eqref{eq:sinr_ro} concentrate on
+their channel averages by the law of large numbers. Using the expected SINR formulation given in the problem description, the reduced-order SINR is governed by the averaged signal and interference powers,
+\begin{equation}\label{eq:sinr_massive}
+  \mathrm{SINR}_k^{\mathrm{ro}} = \frac{P_{S,k}}{P_{I,k}+\sigma_k^2}.
+\end{equation}
+To find the average signal power, I first note that $P_{S,k}=p_k\,\mathrm{E}|\mathbf{h}_k^H\mathbf{g}_k^{\mathrm{ro}}|^2$. By squaring the amplitude from \eqref{eq:signal_amp}, I get $|\mathbf{h}_k^H\mathbf{g}_k^{\mathrm{ro}}|^2=\|P^{\perp}\mathbf{h}_k\|^2=\mathbf{h}_k^H P^{\perp}\mathbf{h}_k$.
+
+Because this value is just a scalar, it is equal to its own trace. I can use the cyclic property of the trace to pull the channel vectors together into a rank-one outer product:
+\[
+  \mathbf{h}_k^H P^{\perp}\mathbf{h}_k
+  = \mathrm{tr}\{\mathbf{h}_k^H P^{\perp}\mathbf{h}_k\}
+  = \mathrm{tr}\{P^{\perp}\mathbf{h}_k\mathbf{h}_k^H\}.
+\]
+Next, I need to take the expectation. The projector $P^{\perp}_{\mathbf{H}_{\mathcal{I}_k}}$ depends only on the interferer channels collected in $\mathbf{H}_{\mathcal{I}_k}$. Because $k \notin \mathcal{I}_k$, the desired channel $\mathbf{h}_k$ is independent of the interferers. This independence allows me to split the joint expectation into a clean inner average over $\mathbf{h}_k$ and an outer average over $\mathbf{H}_{\mathcal{I}_k}$:
+\begin{equation}\label{eq:Psignal}
+  \boxed{\;
+  P_{S,k}/p_k
+  = \mathrm{E}\,|\mathbf{h}_k^H\mathbf{g}_k^{\mathrm{ro}}|^2
+  = \mathrm{E}_{\mathbf{H}_{\mathcal{I}_k}}\,\mathrm{E}_{\mathbf{h}_k}\,
+    \mathrm{tr}\big\{P^{\perp}_{\mathbf{H}_{\mathcal{I}_k}}\,\mathbf{h}_k\mathbf{h}_k^H\big\}\;}
+\end{equation}
+
+\subsection{Average Signal Power vs.\ ZF Order}\label{subsec:3m}
+
+I evaluate the inner expectation in \eqref{eq:Psignal} first. With
+$\mathbf{h}_k\sim\mathcal{CN}(0,\tfrac{\alpha_k}{N}I_N)$ the channel covariance is
+$\mathrm{E}_{\mathbf{h}_k}[\mathbf{h}_k\mathbf{h}_k^H]=\tfrac{\alpha_k}{N}I_N$, and since the trace is linear
+it passes through the expectation,
+\[
+  \mathrm{E}_{\mathbf{h}_k}\,\mathrm{tr}\{P^{\perp}\mathbf{h}_k\mathbf{h}_k^H\}
+  = \mathrm{tr}\{P^{\perp}\,\mathrm{E}_{\mathbf{h}_k}[\mathbf{h}_k\mathbf{h}_k^H]\}
+  = \tfrac{\alpha_k}{N}\,\mathrm{tr}\{P^{\perp}\}.
+\]
+To evaluate the trace of the projector, I can rewrite it using \eqref{eq:proj_perp} as $P^{\perp}=\overline{\mathbf{H}}^{\perp}\overline{\mathbf{H}}^{\perp H}$. Applying the cyclic property and the semi-unitarity condition from \eqref{eq:semiunitary}, the trace simplifies as:
+\[
+  \mathrm{tr}\{\overline{\mathbf{H}}^{\perp}\overline{\mathbf{H}}^{\perp H}\}
+  = \mathrm{tr}\{\overline{\mathbf{H}}^{\perp H}\overline{\mathbf{H}}^{\perp}\}
+  = \mathrm{tr}\{I_{N-K_k}\}
+  = N-K_k.
+\]
+Because this is a deterministic value, the outer expectation acts trivially on it. Collecting the chain of equations gives:
+\begin{equation}\label{eq:Psig_final}
+  \boxed{\;
+  P_{S,k}/p_k
+  = \tfrac{\alpha_k}{N}\,\mathrm{E}_{\mathbf{H}_{\mathcal{I}_k}}\mathrm{tr}\{P^{\perp}_{\mathbf{H}_{\mathcal{I}_k}}\}
+  = \tfrac{\alpha_k}{N}\,\mathrm{tr}\{I_{N-K_k}\}
+  = \alpha_k\Big(1-\tfrac{K_k}{N}\Big)\; }
+\end{equation}
+The signal power decreases linearly with the zero-forcing order $K_k$.
+
+\subsection{Interference Power: Beamformer Substitution}\label{subsec:3n}
+
+For an interfering beamformer $\mathbf{g}_i^{\mathrm{ro}}$, I insert the closed form from \eqref{eq:gro_closed}. This gives:
+\[
+  \mathbf{h}_k^H\mathbf{g}_i^{\mathrm{ro}}
+  = \frac{\mathbf{h}_k^H P^{\perp}_{\mathbf{H}_{\mathcal{I}_i}}\mathbf{h}_i}
+         {\|P^{\perp}_{\mathbf{H}_{\mathcal{I}_i}}\mathbf{h}_i\|}.
+\]
+Squaring the magnitude of this expression yields:
+\begin{equation}\label{eq:interf_ratio}
+  |\mathbf{h}_k^H\mathbf{g}_i^{\mathrm{ro}}|^2
+  = \frac{|\mathbf{h}_k^H P^{\perp}_{\mathbf{H}_{\mathcal{I}_i}}\mathbf{h}_i|^2}
+         {\|P^{\perp}_{\mathbf{H}_{\mathcal{I}_i}}\mathbf{h}_i\|^2}.
+\end{equation}
+In the large-antenna regime, the expectation of this ratio tends to the ratio of their expectations. As established by \eqref{eq:signal_amp} (adapted for user $i$), the expected value of the denominator is $\mathrm{E}\|P^{\perp}_{\mathbf{H}_{\mathcal{I}_i}}\mathbf{h}_i\|^2 = P_{S,i}/p_i$. Substituting this expected denominator leaves:
+\begin{equation}\label{eq:interf_n}
+  \boxed{\;
+  \mathrm{E}\,|\mathbf{h}_k^H\mathbf{g}_i^{\mathrm{ro}}|^2
+  = \frac{\mathrm{E}\,|\mathbf{h}_k^H P^{\perp}_{\mathbf{H}_{\mathcal{I}_i}}\mathbf{h}_i|^2}{P_{S,i}/p_i}\; }
+\end{equation}
+
+\subsection{Interference Power: Numerator}\label{subsec:3o}
+
+Abbreviating $P^{\perp}\equiv P^{\perp}_{\mathbf{H}_{\mathcal{I}_i}}$, I write the numerator of
+\eqref{eq:interf_n} as a trace, using that $P^{\perp}$ is Hermitian so
+$(\mathbf{h}_k^H P^{\perp}\mathbf{h}_i)^{*}=\mathbf{h}_i^H P^{\perp}\mathbf{h}_k$, and cycling,
+\[
+  |\mathbf{h}_k^H P^{\perp}\mathbf{h}_i|^2
+  = \mathbf{h}_i^H P^{\perp}\mathbf{h}_k\,\mathbf{h}_k^H P^{\perp}\mathbf{h}_i
+  = \mathrm{tr}\{P^{\perp}\mathbf{h}_i\mathbf{h}_i^H P^{\perp}\mathbf{h}_k\mathbf{h}_k^H\},
+\]
+Because $k\notin\mathcal{I}_i$, the channel
+$\mathbf{h}_k$ is independent of both $P^{\perp}$ and $\mathbf{h}_i$, so averaging over it first gives
+$\mathrm{E}_{\mathbf{h}_k}[\mathbf{h}_k\mathbf{h}_k^H]=\tfrac{\alpha_k}{N}I_N$ and
+\[
+  \mathrm{E}_{\mathbf{h}_k}\,\mathrm{tr}\{\cdots\}
+  = \tfrac{\alpha_k}{N}\,\mathrm{tr}\{P^{\perp}\mathbf{h}_i\mathbf{h}_i^H P^{\perp}\}
+  = \tfrac{\alpha_k}{N}\,\mathbf{h}_i^H P^{\perp}\mathbf{h}_i,
+\]
+where I used idempotency $P^{\perp}P^{\perp}=P^{\perp}$ after cycling. Since $i\notin\mathcal{I}_i$ as well,
+$\mathbf{h}_i$ is independent of $P^{\perp}$, and averaging over it with
+$\mathrm{E}_{\mathbf{h}_i}[\mathbf{h}_i\mathbf{h}_i^H]=\tfrac{\alpha_i}{N}I_N$ leaves
+$\tfrac{\alpha_i}{N}\mathrm{tr}\{P^{\perp}\}$. Using $\mathrm{tr}\{P^{\perp}_{\mathbf{H}_{\mathcal{I}_i}}\}=N-K_i$
+from \cref{subsec:3m},
+\begin{equation}\label{eq:interf_o}
+  \boxed{\;
+  \mathrm{E}\,|\mathbf{h}_k^H P^{\perp}_{\mathbf{H}_{\mathcal{I}_i}}\mathbf{h}_i|^2
+  = \frac{\alpha_k\alpha_i}{N^2}\,\mathrm{tr}\{P^{\perp}_{\mathbf{H}_{\mathcal{I}_i}}\}
+  = \frac{\alpha_k\alpha_i}{N}\Big(1-\tfrac{K_i}{N}\Big)\; }
+\end{equation}
+
+\subsection{Reduced-Order SINR}\label{subsec:3p}
+
+By dividing the numerator \eqref{eq:interf_o} by the expected denominator $P_{S,i}/p_i=\alpha_i(1-\tfrac{K_i}{N})$ from \eqref{eq:Psig_final}, the per-user interference contribution collapses as follows:
+\[
+  \mathrm{E}\,|\mathbf{h}_k^H\mathbf{g}_i^{\mathrm{ro}}|^2
+  = \frac{\tfrac{\alpha_k\alpha_i}{N}(1-\tfrac{K_i}{N})}{\alpha_i(1-\tfrac{K_i}{N})}
+  = \frac{\alpha_k}{N}.
+\]
+This result is independent of $K_i$. The dependence on the interferer's own zero-forcing order cancels out between the numerator and the normalization. To find the total interference $P_{I,k}$, I sum this contribution over all active interferers (excluding the desired user $i=k$):
+\[
+  P_{I,k} = \frac{\alpha_k}{N}\sum_{\substack{i=1,\,i\neq k\\ k\notin\mathcal{I}_i}}^{K} p_i.
+\]
+Substituting this total interference and the signal power \eqref{eq:Psig_final} into the averaged SINR \eqref{eq:sinr_massive}, and dividing the entire fraction by $\alpha_k$, yields the final expression:
+\begin{equation}\label{eq:sinr_final}
+  \boxed{\;
+  \mathrm{SINR}_k^{\mathrm{ro}}
+  = \frac{p_k\big(1-\tfrac{K_k}{N}\big)}
+         {\dfrac{1}{N}\displaystyle\sum_{\substack{i=1,\,i\neq k\\ k\notin\mathcal{I}_i}}^{K} p_i
+          + \dfrac{\sigma_k^2}{\alpha_k}}\; }
+\end{equation}
+
+\subsection{Full-Order Zero-Forcing}\label{subsec:3q}
+
+Full-order zero-forcing means every beamformer nulls all other users, so $\mathcal{I}_i=\mathcal{I}_0\setminus\{i\}$. This gives a zero-forcing order of $K_k=K-1$ for all users.
+
+Because every user nulls every other user, the interference condition $k\notin\mathcal{I}_i$ is only true when $i=k$. However, my sum in \eqref{eq:sinr_final} excludes $i=k$. Thus, the interference sum is empty and the total interference $P_{I,k}=0$.
+
+Substituting $K_k=K-1$ and zero interference into \eqref{eq:sinr_final} yields:
+\begin{equation}\label{eq:sinr_zf}
+  \boxed{\;
+  \mathrm{SINR}_k^{\mathrm{ZF}}
+  = \frac{\alpha_k\,p_k}{\sigma_k^2}\Big(1-\tfrac{K-1}{N}\Big)\; }
+\end{equation}
+
+\subsection{Matched Filter as Zeroth-Order ZF}\label{subsec:3r}
+
+The matched filter corresponds to the zeroth-order case where $K_k=0$. In this scenario, no users are zero-forced ($\mathcal{I}_k=\emptyset$), which means the projection matrix is the identity $P^{\perp}_{\mathbf{H}_{\mathcal{I}_k}}=I_N$. Substituting this into \eqref{eq:gro_closed} reduces my beamformer to $\mathbf{g}_k^{\mathrm{ro}}=\mathbf{h}_k/\|\mathbf{h}_k\|$. This matches the matched transmit filter seen as the low-SNR optimum in Lecture 9!
+
+Because no users are zero-forcing each other, the interference condition $k\notin\mathcal{I}_i$ holds for every $i$, meaning all other users interfere. If I set $K_k=0$ in \eqref{eq:sinr_final} and rewrite the sum over the other users' powers as $\sum_{i\neq k}p_i=P-p_k$ (where $P=\sum_{i}p_i$ is the total base station sum power), I get:
+\begin{equation}\label{eq:sinr_mf}
+  \boxed{\;
+  \mathrm{SINR}_k^{\mathrm{MF}}
+  = \frac{p_k}{\dfrac{P-p_k}{N}+\dfrac{\sigma_k^2}{\alpha_k}}\; }
+\end{equation}
+If all users are assigned uniform powers ($p_k=P/K$), the residual interference power becomes $P-p_k=P\tfrac{K-1}{K}$. Dividing both the numerator and the denominator by $p_k$ yields this final, compact form:
+\begin{equation}\label{eq:sinr_mf_uniform}
+  \boxed{\;
+  \mathrm{SINR}_k^{\mathrm{MF}}\Big|_{p_k=P/K}
+  = \frac{1}{\dfrac{K-1}{N}+\dfrac{K\,\sigma_k^2}{\alpha_k P}}\; }
+\end{equation}
+
+\end{document}

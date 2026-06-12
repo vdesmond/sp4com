@@ -1,0 +1,469 @@
+\documentclass[11pt, a4paper]{article}
+
+% ============================================
+% PACKAGES
+% ============================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{dsfont}
+\usepackage[english]{babel}
+\usepackage[margin=1in, headheight=14pt]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+
+% Color definitions
+\definecolor{eurecomblue}{RGB}{0, 84, 159}
+\definecolor{codebackground}{RGB}{245, 245, 245}
+\definecolor{boxcolor}{RGB}{240, 248, 255}
+
+% Math packages
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{mathtools}
+
+% Tables
+\usepackage{booktabs}
+\usepackage{tabularx}
+
+% Code listings
+\usepackage{listings}
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebackground},
+  frame=single,
+  breaklines=true,
+  breakatwhitespace=true,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\color{blue},
+  commentstyle=\color{gray},
+  stringstyle=\color{red},
+  showstringspaces=false,
+  captionpos=b,
+  xleftmargin=2em,
+  framexleftmargin=1.5em
+}
+
+% Captions
+\usepackage[font=small, labelfont=bf, margin=1cm]{caption}
+\usepackage{subcaption}
+
+% Hyperlinks
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=eurecomblue,
+  citecolor=eurecomblue,
+  urlcolor=eurecomblue,
+  pdftitle={Spatial Diversity and SpatioTemporal Equalization},
+  pdfauthor={Vignesh Mohan}
+}
+\usepackage[capitalize, noabbrev]{cleveref}
+\renewcommand{\thesubsection}{\thesection(\alph{subsection})}
+
+% Custom commands
+\newcommand{\ML}{\text{ML}}
+\newcommand{\argmax}{\operatorname*{argmax}}
+\newcommand{\argmin}{\operatorname*{argmin}}
+\newcommand{\vect}[1]{\mathbf{#1}}
+
+\title{
+  \vspace*{\fill}
+  \begin{center}
+    \includegraphics[width=0.5\textwidth]{EURECOM_logo_L.png}
+  \end{center}
+  \vspace{1em}
+  {\huge \textbf{Signal Processing for Communications}} \\[0.3cm]
+  {\Large \textbf{Spatial Diversity and SpatioTemporal Equalization}}
+  \\[0.2cm]
+  \vspace*{\fill}
+}
+
+\author{
+  \textbf{Vignesh Mohan} \\[0.1cm]
+  \texttt{vignesh.mohan@eurecom.fr}
+}
+
+\date{\today}
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+\newpage
+
+
+\section{Negligible Angular Spread: Separable Spatiotemporal Channel}\label{sec:separable}
+
+I consider the given separable spatiotemporal channel with the form
+\[
+  \mathbf{H}(z) = \mathbf{h}[0]\,H_1(z),
+  \qquad
+  H_1(z) = \sum_{n=0}^{N-1} h_1[n]\,z^{-n},
+\]
+where $\mathbf{h}[0] = [h_1[0],\dots,h_m[0]]^T$ is the $m\times 1$ spatial steering vector
+shared by all delay taps and $H_1(z)$ is the scalar transfer function of the first subchannel.
+Since $|h_i[0]|=1$ for every $i=1,\dots,m$ (with $h_1[0]=1$), I can define the spatial energy simply as
+\begin{equation}\label{eq:h0_norm}
+  \|\mathbf{h}[0]\|^2 = \sum_{i=1}^{m}|h_i[0]|^2 = m.
+\end{equation}
+The noise is spatiotemporally white: $S_{\mathbf{vv}}(z) = \sigma_v^2\,I_m$.
+
+Every channel tap satisfies $\mathbf{h}[n] = \mathbf{h}[0]\,h_1[n]$,
+so the total channel energy factors nicely:
+\begin{equation}\label{eq:Hnorm}
+  \|\mathbf{H}\|^2
+  = \sum_{n=0}^{N-1}\|\mathbf{h}[n]\|^2
+  = \|\mathbf{h}[0]\|^2\sum_{n=0}^{N-1}|h_1[n]|^2
+  = m\,\|H_1\|^2,
+\end{equation}
+and the matched-filter cascade evaluates to
+\begin{equation}\label{eq:HdagH}
+  \mathbf{H}^\dagger(z)\,\mathbf{H}(z)
+  = H_1^\dagger(z)\,\underbrace{\mathbf{h}[0]^H\mathbf{h}[0]}_{=\,m}\,H_1(z)
+  = m\,H_1^\dagger(z)\,H_1(z).
+\end{equation}
+
+\subsection{Matched Filter Bound}\label{subsec:1a}
+
+The MFB for white noise (as obtained from Lecture~2) is
+$\text{MFB} = \frac{\sigma_a^2}{\sigma_v^2}\,\|\mathbf{H}\|^2$.
+Substituting \eqref{eq:Hnorm}:
+\begin{equation}\label{eq:mfb_sep}
+  \boxed{\text{MFB}
+  = \frac{\sigma_a^2}{\sigma_v^2}\,m\,\|H_1\|^2
+  = m \cdot \underbrace{\frac{\sigma_a^2}{\sigma_v^2}\,\|H_1\|^2}_{\text{MFB}_{1}},}
+\end{equation}
+where $\text{MFB}_1$ is the single-antenna MFB. The MFB scales linearly with $m$ where
+each antenna receives the same temporal waveform with unit gain $|h_i[0]|=1$,
+and the spatially white noise contributions are independent,
+so the per-antenna SNRs simply add.
+
+
+\subsection{SNR of the Linear MMSE ZF Equalizer}\label{subsec:1b}
+
+The infinite-length MMSE ZF equalizer from Lecture~2 yields
+\[
+  \text{SNR}_{\text{MMSE\,ZF}}
+  = \frac{\sigma_a^2}{\sigma_v^2}\,
+    \left[
+      \int_{-1/2}^{1/2}
+        \!\|\mathbf{H}(e^{j2\pi f})\|^{-2}\,df
+    \right]^{-1}.
+\]
+On the unit circle, \eqref{eq:HdagH} gives
+$\|\mathbf{H}(e^{j2\pi f})\|^{2} = m\,|H_1(e^{j2\pi f})|^{2}$,
+so the integral picks up a factor $1/m$:
+\begin{equation}\label{eq:snr_zf_sep}
+  \boxed{\text{SNR}_{\text{MMSE\,ZF}}
+  = m \cdot \frac{\sigma_a^2}{\sigma_v^2}\,
+    \left[
+      \int_{-1/2}^{1/2}
+        |H_1(e^{j2\pi f})|^{-2}\,df
+    \right]^{-1}
+= m \cdot \text{SNR}_{\text{MMSE\,ZF},\,1},}
+\end{equation}
+where $\text{SNR}_{\text{MMSE\,ZF},\,1}$ is the single-antenna MMSE ZF SNR.
+
+Both quantities scale identically with $m$, so their ratio
+is independent of $m$ and equals the single-antenna ratio
+$\text{SNR}_{\text{MMSE\,ZF},\,1}/\text{MFB}_1$.
+By Jensen's inequality applied to $x\mapsto 1/x$ (Lecture~2),
+\[
+  \text{SNR}_{\text{MMSE\,ZF}} \;\leq\; \text{MFB},
+\]
+with equality if and only if $|H_1(e^{j2\pi f})|$ is constant in $f$
+(frequency-flat temporal channel).
+For $N=1$ the channel is flat and
+$\text{SNR}_{\text{MMSE\,ZF}} = \text{MFB} = m\,\sigma_a^2/\sigma_v^2$ and
+for $N>1$ the gap is generically nonzero but cannot be closed by
+adding antennas.
+
+
+\subsection{Consequences for the ICMF Implementation}\label{subsec:1c}
+
+The separable model trivializes the ICMF lower branch.
+The blocking condition $\mathbf{H}^{\perp\dagger}(z)\,\mathbf{H}(z) = 0$
+reduces to
+$\mathbf{H}^{\perp\dagger}(z)\,\mathbf{h}[0]\,H_1(z) = 0$
+via separability, and since $H_1(z) \not\equiv 0$ this forces
+$\mathbf{H}^{\perp\dagger}(z)\,\mathbf{h}[0] = 0$.
+A constant $(m\times(m{-}1))$ matrix $\mathbf{h}[0]^{\perp}$ orthogonal to $\mathbf{h}[0]$
+suffices, so no temporal (FIR/IIR) structure is needed.
+
+With white noise, the cross-PSD driving the IC filter (seen in Lecture~3) is
+\[
+  S_{v_1\mathbf{v}_2}(z)
+  = \sigma_v^2\,H_1^\dagger(z)\,
+    \underbrace{\mathbf{h}[0]^H\,\mathbf{h}[0]^{\perp}}_{=\;\mathbf{0}}
+  = 0,
+\]
+so $\mathbf{W}(z) = 0$.
+The ICMF therefore decouples into a spatial beamformer
+$\mathbf{h}[0]^H$ followed by a single-channel equalizer
+for the scalar channel $m\,H_1(z)$ in white noise of
+power $m\,\sigma_v^2$.
+
+
+\subsection{Number of Interferers Cancelable in the ICMF}\label{subsec:1d}
+
+If every interferer also has a separable channel,
+$\mathbf{H}_i(z) = \mathbf{h}_i[0]\,H_{1,i}(z)$,
+then each one occupies a single spatial direction
+$\mathbf{h}_i[0]$ regardless of its temporal channel length.
+ZF cancellation requires the receive filter to null each interferer direction
+while preserving the desired direction $\mathbf{h}_1[0]$.
+With $m$ antennas, one degree of freedom is reserved for the desired user,
+leaving $m-1$ for nulling, giving me the following equation:
+\begin{equation}\label{eq:max_interf}
+  \boxed{\text{number of cancelable interferers} = m - 1.}
+\end{equation}
+This coincides with the purely spatial beamforming limit seen in Lecture~3 where
+separability collapses the general spatiotemporal condition from
+$m \geq \sum_{i=2}^{p}N_i + 1$
+(one DoF per resolvable signature)
+to $m \geq (p-1) + 1$, i.e.\ one DoF per interferer.
+
+
+\section{Large Angular Spread: Paraunitary Spatiotemporal Channel}\label{sec:paraunitary}
+
+Now I will consider a spatiotemporal channel with $N \leq m$ taps,
+\[
+  \mathbf{H}(z) = \sum_{n=0}^{N-1}\mathbf{h}[n]\,z^{-n},
+\]
+where the angular spread is large enough that the spatial signatures at different delays become orthogonal:
+\begin{equation}\label{eq:ortho}
+  \mathbf{h}^H[i]\,\mathbf{h}[j] = 0, \qquad i \neq j,
+  \quad i,j \in \{0,\dots,N{-}1\}.
+\end{equation}
+As in part I, the noise remains spatiotemporally white, $S_{\mathbf{vv}}(z) = \sigma_v^2\,I_m$.
+
+
+\subsection{Consequences on $\mathbf{H}^\dagger(z)\,\mathbf{H}(z)$}\label{subsec:2a}
+
+The channel-matched-filter cascade is
+\[
+  \mathbf{H}^\dagger(z)\,\mathbf{H}(z)
+  = \sum_{k=-(N-1)}^{N-1} g[k]\,z^{-k},
+  \qquad
+  g[k] = \sum_{n} \mathbf{h}^H[n]\,\mathbf{h}[n+k],
+\]
+where only indices satisfying $0 \leq n,\,n{+}k \leq N{-}1$ contribute.
+
+For $k \neq 0$, every surviving term has $n \neq n{+}k$,
+so \eqref{eq:ortho} kills each inner product:
+$\mathbf{h}^H[n]\,\mathbf{h}[n{+}k] = 0$, giving $g[k] = 0$.
+For $k = 0$, the middle tap is
+\[
+  g[0] = \sum_{n=0}^{N-1}\|\mathbf{h}[n]\|^2 = \|\mathbf{H}\|^2.
+\]
+Therefore:
+\begin{equation}\label{eq:paraunitary}
+  \boxed{\mathbf{H}^\dagger(z)\,\mathbf{H}(z) = \|\mathbf{H}\|^2,
+  \qquad \forall\,z.}
+\end{equation}
+This is the paraunitary property: $\mathbf{H}^\dagger(z)\mathbf{H}(z)$
+is a positive scalar constant independent of $z$,
+so the matched-filter cascade introduces no inter-symbol interference.
+
+
+\subsection{Frequency Behavior of $\|\mathbf{H}(e^{j2\pi f})\|$}\label{subsec:2b}
+
+Evaluating \eqref{eq:paraunitary} on the unit circle $z = e^{j2\pi f}$:
+\[
+  \|\mathbf{H}(e^{j2\pi f})\|^2
+  = \mathbf{H}^H(e^{j2\pi f})\,\mathbf{H}(e^{j2\pi f})
+  = \mathbf{H}^\dagger(z)\,\mathbf{H}(z)\big|_{z=e^{j2\pi f}}
+  = \|\mathbf{H}\|^2,
+\]
+so:
+\begin{equation}\label{eq:flat_norm}
+  \boxed{\|\mathbf{H}(e^{j2\pi f})\|^2 = \|\mathbf{H}\|^2
+  = \text{const},
+  \qquad \forall\,f.}
+\end{equation}
+The channel norm is frequency-flat as the paraunitary channel introduces no spectral shaping.
+
+
+\subsection{MFB and $\text{SNR}_{\text{MMSE\,ZF}}$}\label{subsec:2c}
+
+The MFB for white noise is
+\begin{equation}\label{eq:mfb_pu}
+  \boxed{\text{MFB}
+  = \frac{\sigma_a^2}{\sigma_v^2}\,\|\mathbf{H}\|^2
+  = \frac{\sigma_a^2}{\sigma_v^2}
+    \sum_{n=0}^{N-1}\|\mathbf{h}[n]\|^2.}
+\end{equation}
+The orthogonality conditions do not alter this,
+since the MFB depends only on total channel energy.
+
+For the MMSE ZF equalizer, I substitute the frequency-flat property \eqref{eq:flat_norm}
+into the general SNR expression (Lecture~2):
+\[
+  \int_{-1/2}^{1/2}
+    \|\mathbf{H}(e^{j2\pi f})\|^{-2}\,df
+  = \|\mathbf{H}\|^{-2}
+    \underbrace{\int_{-1/2}^{1/2} df}_{=\,1}
+  = \|\mathbf{H}\|^{-2},
+\]
+which gives:
+\begin{equation}\label{eq:snr_zf_pu}
+  \boxed{\text{SNR}_{\text{MMSE\,ZF}}
+  = \frac{\sigma_a^2}{\sigma_v^2}\,\|\mathbf{H}\|^2
+  = \text{MFB}.}
+\end{equation}
+The frequency-flat norm makes the harmonic mean
+$\left[\int \|\mathbf{H}\|_f^{-2}\,df\right]^{-1}$
+equal to the arithmetic mean $\int \|\mathbf{H}\|_f^{2}\,df$,
+so Jensen's inequality holds with equality.
+Physically, the ZF equalizer just inverts
+$(\mathbf{H}^\dagger\mathbf{H})^{-1} = \|\mathbf{H}\|^{-2}$,
+a scalar gain, incurring no noise enhancement.
+
+
+\subsection{Comparison of MFB: Separable vs.\ Paraunitary}\label{subsec:2d}
+
+Let $\text{MFB}^{(1)}$ denote the separable case from \cref{sec:separable} and
+$\text{MFB}^{(2)}$ the paraunitary case, assuming both channels share the same total energy
+$\|\mathbf{H}\|^2$.
+From \eqref{eq:mfb_sep} and \eqref{eq:mfb_pu}, I get the following equation:
+\begin{equation}\label{eq:mfb_compare}
+  \boxed{\text{MFB}^{(1)}
+  = \frac{\sigma_a^2}{\sigma_v^2}\,\|\mathbf{H}\|^2
+  = \text{MFB}^{(2)}.}
+\end{equation}
+This is not suprising as the MFB is the isolated-symbol SNR, which depends
+only on $\|\mathbf{H}\|^2$ and the noise level,
+not on how that energy is distributed across taps or spatial directions.
+
+
+\subsection{Comparison of $\text{SNR}_{\text{MMSE\,ZF}}$: Separable vs.\ Paraunitary}\label{subsec:2e}
+
+Again assuming equal total energy $\|\mathbf{H}\|^2 = m\,\|H_1\|^2$.
+From \eqref{eq:snr_zf_sep} and \eqref{eq:snr_zf_pu}, I get:
+\[
+  \text{SNR}_{\text{MMSE\,ZF}}^{(1)}
+  = \frac{\sigma_a^2}{\sigma_v^2}\,m
+    \left[
+      \int_{-1/2}^{1/2}|H_1(e^{j2\pi f})|^{-2}\,df
+    \right]^{-1},
+  \qquad
+  \text{SNR}_{\text{MMSE\,ZF}}^{(2)}
+  = \frac{\sigma_a^2}{\sigma_v^2}\,\|\mathbf{H}\|^2.
+\]
+I can form the following ratio:
+\[
+  \frac{\text{SNR}_{\text{MMSE\,ZF}}^{(2)}}
+       {\text{SNR}_{\text{MMSE\,ZF}}^{(1)}}
+  = \frac{m\,\|H_1\|^2}
+         {m\left[\displaystyle\int_{-1/2}^{1/2}
+           |H_1(f)|^{-2}\,df\right]^{-1}}
+  = \|H_1\|^2 \int_{-1/2}^{1/2}|H_1(e^{j2\pi f})|^{-2}\,df.
+\]
+The above expression allows me to use the Cauchy--Schwarz Inequality:
+\[
+  1 = \left(\int_{-1/2}^{1/2} 1\,df\right)^2
+  = \left(\int_{-1/2}^{1/2}
+    |H_1(f)|\cdot|H_1(f)|^{-1}\,df\right)^2
+  \leq
+  \underbrace{\int_{-1/2}^{1/2}|H_1(f)|^2\,df}_{\|H_1\|^2}
+  \;\cdot\;
+  \int_{-1/2}^{1/2}|H_1(f)|^{-2}\,df,
+\]
+so the ratio is $\geq 1$:
+\begin{equation}\label{eq:snr_compare}
+  \boxed{\text{SNR}_{\text{MMSE\,ZF}}^{(2)}
+  \;\geq\;
+  \text{SNR}_{\text{MMSE\,ZF}}^{(1)},}
+\end{equation}
+with equality if and only if $|H_1(e^{j2\pi f})|$ is constant
+(frequency-flat temporal channel, i.e.\ no ISI).
+
+The paraunitary channel achieves
+$\text{SNR}_{\text{MMSE\,ZF}}^{(2)} = \text{MFB}$ (\cref{subsec:2c}),
+so no noise enhancement occurs. The paraunitary structure enforces
+$\|\mathbf{H}(e^{j2\pi f})\| = \text{const}$,
+which eliminates frequency-selective noise amplification
+even though both channels carry the same total energy.
+
+
+\subsection{$\text{MFB}(m)/\text{MFB}(1)$ in the Paraunitary Case}\label{subsec:2f}
+
+I now compare using all $m$ subchannels versus only the first,
+assuming equal subchannel energies:
+$\|H_i\|^2 = \|\mathbf{H}\|^2/m$ for all $i$.
+
+The full MFB is
+$\text{MFB}(m) = \frac{\sigma_a^2}{\sigma_v^2}\,\|\mathbf{H}\|^2$
+while the single-subchannel MFB is
+$\text{MFB}(1) = \frac{\sigma_a^2}{\sigma_v^2}\,\|H_1\|^2
+ = \frac{\sigma_a^2}{\sigma_v^2}\,\|\mathbf{H}\|^2/m$.
+Hence:
+\begin{equation}\label{eq:mfb_ratio}
+  \boxed{\frac{\text{MFB}(m)}{\text{MFB}(1)} = m.}
+\end{equation}
+The same linear scaling as the separable case (\cref{subsec:1a}).
+This holds for any channel with equal-energy subchannels and white noise and
+the paraunitary structure plays no special role for the MFB.
+
+
+\subsection{$\text{SNR}_{\text{MMSE\,ZF}}(m)/\text{SNR}_{\text{MMSE\,ZF}}(1)$ in the Paraunitary Case}\label{subsec:2g}
+
+With all $m$ subchannels, the paraunitary structure gives
+$\text{SNR}_{\text{MMSE\,ZF}}(m) = \text{MFB}(m)
+= \frac{\sigma_a^2}{\sigma_v^2}\,\|\mathbf{H}\|^2$
+from \eqref{eq:snr_zf_pu}.
+
+With only the first subchannel, I have a scalar channel $H_1(z)$ whose
+MMSE ZF SNR is
+\[
+  \text{SNR}_{\text{MMSE\,ZF}}(1)
+  = \frac{\sigma_a^2}{\sigma_v^2}
+    \left[
+      \int_{-1/2}^{1/2}
+        |H_1(e^{j2\pi f})|^{-2}\,df
+    \right]^{-1}.
+\]
+Note that $H_1(z)$ alone is not paraunitary in general (a scalar channel is
+paraunitary only if it is allpass), so
+$\text{SNR}_{\text{MMSE\,ZF}}(1) \leq \text{MFB}(1)$.
+Using $\|H_1\|^2 = \|\mathbf{H}\|^2/m$ from the equal-energy assumption:
+\begin{align}
+  \frac{\text{SNR}_{\text{MMSE\,ZF}}(m)}
+       {\text{SNR}_{\text{MMSE\,ZF}}(1)}
+  &= \frac{\|\mathbf{H}\|^2}
+          {\left[\displaystyle\int_{-1/2}^{1/2}
+            |H_1(f)|^{-2}\,df\right]^{-1}}
+  = m\,\|H_1\|^2
+    \int_{-1/2}^{1/2}|H_1(e^{j2\pi f})|^{-2}\,df
+  \notag\\[4pt]
+  &= m \cdot
+  \underbrace{
+    \frac{\text{MFB}(1)}
+         {\text{SNR}_{\text{MMSE\,ZF}}(1)}
+  }_{\geq\,1}.
+  \label{eq:snr_ratio}
+\end{align}
+Since $\text{MFB}(1) \geq \text{SNR}_{\text{MMSE\,ZF}}(1)$ (Lecture~2):
+\begin{equation}\label{eq:snr_ratio_bound}
+  \boxed{\frac{\text{SNR}_{\text{MMSE\,ZF}}(m)}
+       {\text{SNR}_{\text{MMSE\,ZF}}(1)}
+  = m \cdot
+    \frac{\text{MFB}(1)}
+         {\text{SNR}_{\text{MMSE\,ZF}}(1)}
+  \;\geq\; m,}
+\end{equation}
+with equality if and only if $|H_1(e^{j2\pi f})|$ is constant. 
+The ratio decomposes into two factors:
+$m$ from spatial diversity (identical to the MFB ratio in \cref{subsec:2f}),
+and $\text{MFB}(1)/\text{SNR}_{\text{MMSE\,ZF}}(1) \geq 1$
+from the noise-enhancement penalty of the single-subchannel ZF equalizer.
+The multi-antenna paraunitary receiver eliminates this penalty entirely
+since $\text{SNR}_{\text{MMSE\,ZF}}(m) = \text{MFB}(m)$.
+As a check for my sanity: for $N=1$ the first subchannel is flat
+and the ratio equals exactly $m$; for a frequency-selective $H_1$
+with deep spectral nulls, the ratio can be much larger than $m$.
+
+\end{document}

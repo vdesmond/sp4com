@@ -1,0 +1,94 @@
+% part i(c): nlms icmf adaptation (known channel)
+
+clear; close all; clc;
+
+m        = 4;
+M        = 11000;
+theta    = 2*pi * 20/360;
+phi      = 2*pi * 25/360;
+SNR      = 30;
+mu_bar   = 0.01;
+n_trans  = 1000;
+SIR_vec    = [-5, 10, 100];
+SIR_labels = {'SIR = -5 dB', 'SIR = 10 dB', 'SIR = 100 dB'};
+
+fig_conv = figure('Position', [50  550 1200 350]);
+tl_conv = tiledlayout(1, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
+fig_cons = figure('Position', [50  100 1200 400]);
+tl_cons = tiledlayout(1, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
+
+for idx = 1:3
+    SIR = SIR_vec(idx);
+
+    [y, a, h] = signalgen(m, M, theta, phi, SIR, SNR);
+
+    h_norm2 = real(h' * h);
+
+    % unbiased mf output d[k] and blocking filter output x[k]
+    d = (h' * y) / h_norm2;
+    x = y - h * d;
+
+    % nlms adaptation
+    f   = zeros(1, m);
+    err = zeros(1, M);
+
+    for k = 1:M
+        xk     = x(:, k);
+        err(k) = d(k) - f * xk;
+        f      = f + (mu_bar / (xk' * xk)) * err(k) * xk';
+    end
+
+    % steady-state performance (skip first n_trans samples)
+    ss_idx     = (n_trans + 1) : M;
+    a_hat      = err(ss_idx);
+    a_tilde    = a(ss_idx) - a_hat;
+    SNR_out_dB = 10*log10(1 / mean(abs(a_tilde).^2));
+
+    fprintf('SIR = %6s  -->  SNR_out = %6.2f dB\n', SIR_labels{idx}, SNR_out_dB);
+
+    % convergence plot
+    figure(fig_conv);
+    ax1 = nexttile(tl_conv, idx);
+    axtoolbar(ax1, 'Visible', 'off');
+    plot(1:M, 20*log10(abs(err)), 'Color', [0.6 0.6 0.6], 'LineWidth', 0.5);
+    hold on;
+    plot(1:M, movmean(20*log10(abs(err)), 50), 'b', 'LineWidth', 1.5);
+    xline(n_trans, 'r--', 'LineWidth', 1.2, 'Label', 'k=1000');
+    hold off;
+    grid on;
+    set(gca, 'FontSize', 10, 'TickLabelInterpreter', 'latex', 'Box', 'on');
+    title(SIR_labels{idx}, 'Interpreter', 'latex');
+    ylim([-40 10]);
+
+    % constellation (steady-state only)
+    figure(fig_cons);
+    ax2 = nexttile(tl_cons, idx);
+    axtoolbar(ax2, 'Visible', 'off');
+    scatter(real(a_hat), imag(a_hat), 1, [0.2 0.5 0.8], 'filled', 'MarkerFaceAlpha', 0.3);
+    hold on;
+    ideal = [1+1j, 1-1j, -1+1j, -1-1j] / sqrt(2);
+    scatter(real(ideal), imag(ideal), 80, 'r', 'x', 'LineWidth', 2);
+    hold off;
+    axis equal; grid on;
+    xlim([-2.5 2.5]); ylim([-2.5 2.5]);
+    set(gca, 'FontSize', 10, 'TickLabelInterpreter', 'latex', 'Box', 'on');
+    title({SIR_labels{idx}, sprintf('$SNR_{out} = %.1f~\\mathrm{dB}$', SNR_out_dB)}, 'Interpreter', 'latex');
+    legend({'NLMS output', 'Ideal QPSK'}, 'Location', 'northeast', 'Interpreter', 'latex');
+end
+
+figure(fig_conv);
+xlabel(tl_conv, 'sample index k', 'Interpreter', 'latex');
+ylabel(tl_conv, '$20\log_{10}|e[k]|\ (\mathrm{dB})$', 'Interpreter', 'latex');
+sgtitle(sprintf('NLMS convergence  ($\\bar{\\mu} = %.3f$, M = %d)', mu_bar, M), 'Interpreter', 'latex');
+
+figure(fig_cons);
+xlabel(tl_cons, '$\mathrm{Re}(\hat{a}[k])$', 'Interpreter', 'latex');
+ylabel(tl_cons, '$\mathrm{Im}(\hat{a}[k])$', 'Interpreter', 'latex');
+sgtitle(sprintf('NLMS steady-state constellation  (last %d samples, SNR = 30 dB)', M - n_trans), 'Interpreter', 'latex');
+
+figure(fig_conv);
+set(gcf, 'PaperPositionMode', 'auto');
+exportgraphics(gcf, 'part1c_convergence.png', 'Resolution', 300, 'Padding', 'tight');
+figure(fig_cons);
+set(gcf, 'PaperPositionMode', 'auto');
+exportgraphics(gcf, 'part1c_constellation.png', 'Resolution', 300, 'Padding', 'tight');

@@ -1,0 +1,900 @@
+\documentclass[11pt, a4paper]{article}
+
+% ============================================
+% PACKAGES
+% ============================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{dsfont}
+\usepackage[english]{babel}
+\usepackage[margin=1in, headheight=14pt]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+
+% Color definitions
+\definecolor{eurecomblue}{RGB}{0, 84, 159}
+\definecolor{codebackground}{RGB}{245, 245, 245}
+\definecolor{boxcolor}{RGB}{240, 248, 255}
+
+% Math packages
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{mathtools}
+
+% Tables
+\usepackage{booktabs}
+\usepackage{tabularx}
+
+% Code listings
+\usepackage{listings}
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebackground},
+  frame=single,
+  breaklines=true,
+  breakatwhitespace=true,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\color{blue},
+  commentstyle=\color{gray},
+  stringstyle=\color{red},
+  showstringspaces=false,
+  captionpos=b,
+  xleftmargin=2em,
+  framexleftmargin=1.5em
+}
+
+% Captions
+\usepackage[font=small, labelfont=bf, margin=1cm]{caption}
+\usepackage{subcaption}
+
+% Hyperlinks
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=eurecomblue,
+  citecolor=eurecomblue,
+  urlcolor=eurecomblue,
+  pdftitle={Spatial Processing: Linear Interference Cancellation},
+  pdfauthor={Vignesh Mohan}
+}
+\usepackage[capitalize, noabbrev]{cleveref}
+
+% Custom commands
+\newcommand{\ML}{\text{ML}}
+\newcommand{\argmax}{\operatorname*{argmax}}
+\newcommand{\argmin}{\operatorname*{argmin}}
+\newcommand{\vect}[1]{\mathbf{#1}}
+
+\title{
+  \vspace*{\fill}
+  \begin{center}
+    \includegraphics[width=0.5\textwidth]{EURECOM_logo_L.png}
+  \end{center}
+  \vspace{1em}
+  {\huge \textbf{Signal Processing for Communications}} \\[0.3cm]
+  {\Large \textbf{Spatial Processing: Linear Interference Cancellation}}
+  \\[0.2cm]
+  \vspace*{\fill}
+}
+
+\author{
+  \textbf{Vignesh Mohan} \\[0.1cm]
+  \texttt{vignesh.mohan@eurecom.fr}
+}
+
+\date{\today}
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+\newpage
+
+% ============================================
+% SECTION (a): LMMSE design
+% ============================================
+\section*{1(a) --- LMMSE Design of the Interference Canceling Filter}
+
+Following the GSC formulation from Lecture~1,
+I first identify the signals at the two branches of the ICMF.
+The received signal is $\mathbf{y}[k] = \mathbf{h}\,a[k] + \mathbf{v}[k]$, with the assumptions stated in the problem.
+The desired response (spatial matched filter output) is
+\[
+  d[k] = \mathbf{h}^H \mathbf{y}[k]
+  = \|\mathbf{h}\|^2 a[k] + \mathbf{h}^H \mathbf{v}[k].
+\]
+I use the unnormalized matched filter $\mathbf{h}^H$ as the scaling cancels in the final expressions.
+The blocking filter output is
+\[
+  \mathbf{x}[k] = \mathbf{h}^{\perp H} \mathbf{y}[k]
+  = \underbrace{\mathbf{h}^{\perp H} \mathbf{h}}_{= \,\mathbf{0}}\,a[k]
+  + \mathbf{h}^{\perp H} \mathbf{v}[k]
+  = \mathbf{h}^{\perp H} \mathbf{v}[k],
+\]
+where I used $\mathbf{h}^{\perp H}\mathbf{h} = \mathbf{0}$ by construction. Hence $\mathbf{x}[k]$ contains \emph{only noise}: the blocking filter perfectly removes the signal component.
+
+The error signal is $\epsilon[k](\mathbf{f}) = d[k] - \mathbf{f}\,\mathbf{x}[k]$, and the LMMSE filter minimizes $\sigma_\epsilon^2 = E|\epsilon[k]|^2$. By the LMMSE solution, $\mathbf{f}^o = R_{d\mathbf{x}}\,R_{\mathbf{xx}}^{-1}$.
+Since $a[k]$ and $\mathbf{v}[k]$ are independent and zero-mean, the signal part of $d[k]$ is uncorrelated with $\mathbf{x}[k]$ (which is pure noise), so only the noise--noise cross-terms survive:
+\[
+  R_{d\mathbf{x}} = E\!\left[d[k]\,\mathbf{x}^H[k]\right]
+  = \mathbf{h}^H R_{\mathbf{vv}}\,\mathbf{h}^{\perp}, \qquad
+  R_{\mathbf{xx}} = \mathbf{h}^{\perp H} R_{\mathbf{vv}}\,\mathbf{h}^{\perp}.
+\]
+Therefore:
+\begin{equation}\label{eq:fo}
+  \boxed{\mathbf{f}^o = \mathbf{h}^H R_{\mathbf{vv}}\,\mathbf{h}^{\perp}
+  \left(\mathbf{h}^{\perp H} R_{\mathbf{vv}}\,\mathbf{h}^{\perp}\right)^{-1}.}
+\end{equation}
+
+\medskip
+I substitute \eqref{eq:fo} into $e[k] = d[k] - \mathbf{f}^o\,\mathbf{x}[k]$. The signal part passes through unchanged (since $\mathbf{f}^o\mathbf{x}[k]$ is pure noise), and the noise part becomes:
+\begin{align}
+  e[k] &= \|\mathbf{h}\|^2 a[k]
+  + \mathbf{h}^H \mathbf{v}[k]
+  - \mathbf{h}^H R_{\mathbf{vv}}\,\mathbf{h}^{\perp}
+  \!\left(\mathbf{h}^{\perp H} R_{\mathbf{vv}}\,\mathbf{h}^{\perp}\right)^{-1}
+  \!\mathbf{h}^{\perp H} \mathbf{v}[k] \notag \\[4pt]
+  &= \|\mathbf{h}\|^2 a[k]
+  + \mathbf{h}^H\!\left[
+    I_m - R_{\mathbf{vv}}\,\mathbf{h}^{\perp}
+    \!\left(\mathbf{h}^{\perp H} R_{\mathbf{vv}}\,\mathbf{h}^{\perp}\right)^{-1}
+    \!\mathbf{h}^{\perp H}
+  \right]\!\mathbf{v}[k]. \label{eq:ek_raw}
+\end{align}
+
+\medskip
+Following the problem statement, I introduce the matrix square root $R_{\mathbf{vv}} = R_{\mathbf{vv}}^{1/2}\,R_{\mathbf{vv}}^{H/2}$ and the transformed quantities:
+\[
+  \mathbf{h}' = R_{\mathbf{vv}}^{H/2}\,\mathbf{h},\qquad
+  \mathbf{h}^{\perp\prime} = R_{\mathbf{vv}}^{H/2}\,\mathbf{h}^{\perp},\qquad
+  \mathbf{v}'[k] = R_{\mathbf{vv}}^{-1/2}\,\mathbf{v}[k],
+\]
+so that $R_{\mathbf{v}'\mathbf{v}'} = I_m$. Note that unless $R_{\mathbf{vv}}$ is a multiple of identity, $\mathbf{h}'$ and $\mathbf{h}^{\perp\prime}$ are in general \emph{no longer orthogonal}.
+
+I now rewrite the two key building blocks in \eqref{eq:ek_raw} in terms of the whitened quantities. For the cross-covariance factor:
+\[
+  \mathbf{h}^H R_{\mathbf{vv}}\,\mathbf{h}^{\perp}
+  = \mathbf{h}^H R_{\mathbf{vv}}^{1/2}\,R_{\mathbf{vv}}^{H/2}\,\mathbf{h}^{\perp}  = \mathbf{h}'^H\,\mathbf{h}^{\perp\prime},
+\]
+and similarly for the auto-covariance:
+\[
+  \mathbf{h}^{\perp H} R_{\mathbf{vv}}\,\mathbf{h}^{\perp}
+  = \mathbf{h}^{\perp\prime H}\,\mathbf{h}^{\perp\prime}.
+\]
+For the noise vector, $\mathbf{v}[k] = R_{\mathbf{vv}}^{1/2}\,\mathbf{v}'[k]$, so $\mathbf{h}^H\,(\cdots)\,\mathbf{v}[k]$ becomes $\mathbf{h}'^H\,(\cdots)\,\mathbf{v}'[k]$ after absorbing $R_{\mathbf{vv}}^{H/2}$ on the left and $R_{\mathbf{vv}}^{1/2}$ on the right.
+
+Substituting these into the bracketed matrix in \eqref{eq:ek_raw}, the noise part of $e[k]$ becomes:
+\[
+  \mathbf{h}'^H\!\left[
+    I_m
+    - \mathbf{h}^{\perp\prime}
+    \!\left(\mathbf{h}^{\perp\prime H}\mathbf{h}^{\perp\prime}\right)^{-1}
+    \!\mathbf{h}^{\perp\prime H}
+  \right]\!\mathbf{v}'[k]
+  = \mathbf{h}'^H\,P_{\mathbf{h}^{\perp\prime}}^{\perp}\,\mathbf{v}'[k],
+\]
+where I recognized the standard projection $P_{\mathbf{h}^{\perp\prime}} = \mathbf{h}^{\perp\prime}(\mathbf{h}^{\perp\prime H}\mathbf{h}^{\perp\prime})^{-1}\mathbf{h}^{\perp\prime H}$ onto $\operatorname{col}(\mathbf{h}^{\perp\prime})$ and its orthogonal complement $P_{\mathbf{h}^{\perp\prime}}^{\perp} = I_m - P_{\mathbf{h}^{\perp\prime}}$. The optimal error signal is therefore:
+\begin{equation}\label{eq:ek_simplified}
+  \boxed{e[k] = \|\mathbf{h}\|^2 a[k] + \mathbf{h}'^H P_{\mathbf{h}^{\perp\prime}}^{\perp}\,\mathbf{v}'[k].}
+\end{equation}
+Geometrically, $\mathbf{h}'^H P_{\mathbf{h}^{\perp\prime}}^{\perp}\mathbf{v}'[k]$ is the projection of $\mathbf{v}'[k]$ onto the one-dimensional subspace $\operatorname{col}(\mathbf{h}^{\perp\prime})^{\perp}$, i.e.\ the part of the noise unreachable by $\mathbf{f}$.
+\medskip
+Since $a[k]$ and $\mathbf{v}'[k]$ are independent and $R_{\mathbf{v}'\mathbf{v}'} = I_m$, I compute:
+\[
+  \sigma_e^2
+  = \sigma_a^2\,\|\mathbf{h}\|^4
+  + \mathbf{h}'^H P_{\mathbf{h}^{\perp\prime}}^{\perp}\,
+  \underbrace{R_{\mathbf{v}'\mathbf{v}'}}_{I_m}\,
+  P_{\mathbf{h}^{\perp\prime}}^{\perp}\,\mathbf{h}'
+  = \sigma_a^2\,\|\mathbf{h}\|^4
+  + \mathbf{h}'^H \!\left(P_{\mathbf{h}^{\perp\prime}}^{\perp}\right)^2\!\mathbf{h}'.
+\]
+Using the idempotence of projection matrices, $(P_{\mathbf{h}^{\perp\prime}}^{\perp})^2 = P_{\mathbf{h}^{\perp\prime}}^{\perp}$, this simplifies to:
+\begin{equation}\label{eq:mmse}
+  \boxed{\sigma_e^2 = \sigma_a^2\,\|\mathbf{h}\|^4
+  + \left\|P_{\mathbf{h}^{\perp\prime}}^{\perp}\,\mathbf{h}'\right\|^2,}
+\end{equation}
+confirming equation~(2) in the homework statement.
+
+\medskip
+When $R_{\mathbf{vv}} = \sigma_v^2\,I_m$, the whitening reduces to a scalar scaling: $\mathbf{h}' = \sigma_v\,\mathbf{h}$ and $\mathbf{h}^{\perp\prime} = \sigma_v\,\mathbf{h}^{\perp}$. The original orthogonality $\mathbf{h}^{\perp H}\mathbf{h} = \mathbf{0}$ is therefore preserved in the whitened domain:
+\[
+  \mathbf{h}^{\perp\prime H}\mathbf{h}'
+  = \sigma_v^2\,\mathbf{h}^{\perp H}\mathbf{h} = \mathbf{0},
+\]
+so $\mathbf{h}'$ already lies entirely in $\operatorname{col}(\mathbf{h}^{\perp\prime})^{\perp}$. The projection acts as the identity on $\mathbf{h}'$:
+\begin{equation}\label{eq:mmse_white}
+  \boxed{\left\|P_{\mathbf{h}^{\perp\prime}}^{\perp}\,\mathbf{h}'\right\|^2
+  = \|\mathbf{h}'\|^2 = \sigma_v^2\,\|\mathbf{h}\|^2.}
+\end{equation}
+The output SNR in this case becomes
+\[
+  \text{SNR} = \frac{\|\mathbf{h}\|^4\,\sigma_a^2}{\sigma_v^2\,\|\mathbf{h}\|^2}
+  = \frac{\|\mathbf{h}\|^2\,\sigma_a^2}{\sigma_v^2},
+\]
+which equals the matched filter bound for spatially white noise as shown in lecture notes.
+
+% ============================================
+% SECTION (b): LMS adaptation of f
+% ============================================
+\section*{1(b) --- LMS Adaptation of $\mathbf{f}$}
+
+The LMS algorithm applies one iteration of steepest descent per sample to the instantaneous error criterion $|\epsilon[k](\mathbf{f})|^2 = \epsilon^*[k](\mathbf{f})\,\epsilon[k](\mathbf{f})$. As given in the problem statement, the update rule for complex signals is:
+\[
+  \mathbf{f}[k]
+  = \mathbf{f}[k{-}1]
+  - \mu\,\frac{\partial\,|\epsilon[k](\mathbf{f})|^2}{\partial\,\mathbf{f}^*}
+  \bigg|_{\mathbf{f}=\mathbf{f}[k-1]}.
+\]
+
+\medskip
+I compute the complex gradient following the optimization rules
+from the lecture: treat $\mathbf{f}$ and $\mathbf{f}^*$
+as independent variables.
+
+Applying the product rule to $|\epsilon|^2 = \epsilon\,\epsilon^*$:
+\[
+  \frac{\partial\,|\epsilon[k]|^2}{\partial\,\mathbf{f}^*}
+  = \underbrace{\frac{\partial\,\epsilon[k]}{\partial\,\mathbf{f}^*}}_{=\,\mathbf{0}}\,\epsilon^*[k]
+  + \epsilon[k]\,\frac{\partial\,\epsilon^*[k]}{\partial\,\mathbf{f}^*}.
+\]
+For the surviving term, I differentiate $\epsilon^*[k] = d^*[k] - \mathbf{x}^H[k]\,\mathbf{f}^H$ component-wise: $\partial\epsilon^*/\partial f_i^* = -x_i^*$, which gives $\partial\epsilon^*/\partial\mathbf{f}^* = -\mathbf{x}^H[k]$ (a row vector, matching the shape of $\mathbf{f}$). Therefore:
+\[
+  \frac{\partial\,|\epsilon[k]|^2}{\partial\,\mathbf{f}^*}
+  = -\epsilon[k]\,\mathbf{x}^H[k].
+\]
+Evaluating at $\mathbf{f} = \mathbf{f}[k{-}1]$ and writing $\epsilon[k] \triangleq \epsilon[k](\mathbf{f}[k{-}1])$ for the a~priori error, the LMS update becomes:
+\begin{equation}\label{eq:lms_update}
+  \boxed{\mathbf{f}[k] = \mathbf{f}[k-1] + \mu\,\epsilon[k]\,\mathbf{x}^H[k].}
+\end{equation}
+
+\medskip
+To verify that the gradient is correctly taken with respect to $\mathbf{f}^*$ (and not $\mathbf{f}$), I compute the a~posteriori error by substituting \eqref{eq:lms_update}:
+\begin{align}
+  \epsilon[k](\mathbf{f}[k])
+  &= d[k] - \mathbf{f}[k]\,\mathbf{x}[k] \notag \\
+  &= d[k] - \bigl(\mathbf{f}[k{-}1] + \mu\,\epsilon[k]\,\mathbf{x}^H[k]\bigr)\,\mathbf{x}[k] \notag \\
+  &= \underbrace{\bigl(d[k] - \mathbf{f}[k{-}1]\,\mathbf{x}[k]\bigr)}_{=\,\epsilon[k]}
+  - \mu\,\epsilon[k]\,\underbrace{\mathbf{x}^H[k]\,\mathbf{x}[k]}_{=\,\|\mathbf{x}[k]\|^2}, \notag
+\end{align}
+giving
+\begin{equation}\label{eq:aposteriori}
+  \boxed{\epsilon[k](\mathbf{f}[k]) = \epsilon[k]\left(1 - \mu\,\|\mathbf{x}[k]\|^2\right).}
+\end{equation}
+In \eqref{eq:aposteriori}, the a~posteriori error is a \emph{real scalar multiple} of the a~priori error. For $0 < \mu < 2/\|\mathbf{x}[k]\|^2$, the factor $(1 - \mu\|\mathbf{x}[k]\|^2) \in (-1,\,1)$, so $|\epsilon[k](\mathbf{f}[k])| < |\epsilon[k]|$: the update indeed reduces the instantaneous error magnitude.
+
+Had I instead differentiated with respect to $\mathbf{f}$, the product rule would give $\partial|\epsilon|^2/\partial\mathbf{f} = \epsilon^*[k]\,(\partial\epsilon/\partial\mathbf{f})$, with $\partial\epsilon/\partial f_i = -x_i$ so that $\partial\epsilon/\partial\mathbf{f} = -\mathbf{x}^T[k]$. The resulting update $\mathbf{f}[k] = \mathbf{f}[k{-}1] + \mu\,\epsilon^*[k]\,\mathbf{x}^T[k]$ would yield
+\[
+  \epsilon[k](\mathbf{f}[k])
+  = \epsilon[k] - \mu\,\epsilon^*[k]\,\mathbf{x}^T[k]\,\mathbf{x}[k].
+\]
+For complex signals, $\mathbf{x}^T\mathbf{x} = \sum_i x_i^2$ is generally complex (unlike $\|\mathbf{x}\|^2 = \sum_i |x_i|^2 \in \mathbb{R}$), and the mixing of $\epsilon$ and $\epsilon^*$ prevents any clean guarantee of error reduction. This confirms that the derivative with respect to $\mathbf{f}^*$ is the correct choice.
+
+% ============================================
+% SECTION (c): Steady-state analysis
+% ============================================
+\section*{1(c) --- Steady-State Analysis of LMS Adaptation of $\mathbf{f}$}
+
+I begin from the approximated recursion~(6) in the problem statement, valid under the averaging analysis for small stepsize:
+\[
+  \widetilde{\mathbf{f}}[k]
+  = \widetilde{\mathbf{f}}[k{-}1]\,(I - \mu\,R_{\mathbf{xx}})
+  - \mu\,e[k]\,\mathbf{x}^H[k],
+\]
+where $\widetilde{\mathbf{f}}[k] = \mathbf{f}^o - \mathbf{f}[k]$ is the filter error (a $1\times(m{-}1)$ row vector).
+
+\medskip
+I form $\widetilde{\mathbf{f}}^H[k]\,\widetilde{\mathbf{f}}[k]$ and take expectations to obtain $R_{\widetilde{\mathbf{f}}\widetilde{\mathbf{f}}}[k] = E[\widetilde{\mathbf{f}}^H[k]\,\widetilde{\mathbf{f}}[k]]$. Taking the Hermitian transpose of the recursion:
+\[
+  \widetilde{\mathbf{f}}^H[k]
+  = (I - \mu\,R_{\mathbf{xx}})\,\widetilde{\mathbf{f}}^H[k{-}1]
+  - \mu\,e^*[k]\,\mathbf{x}[k].
+\]
+Forming the outer product:
+\begin{align}
+  \widetilde{\mathbf{f}}^H[k]\,\widetilde{\mathbf{f}}[k]
+  &= (I - \mu R_{\mathbf{xx}})\,
+  \widetilde{\mathbf{f}}^H[k{-}1]\,\widetilde{\mathbf{f}}[k{-}1]\,
+  (I - \mu R_{\mathbf{xx}}) \notag \\
+  &\quad + \mu^2\,|e[k]|^2\,\mathbf{x}[k]\,\mathbf{x}^H[k] \notag \\
+  &\quad - \mu\,(I - \mu R_{\mathbf{xx}})\,\widetilde{\mathbf{f}}^H[k{-}1]\,
+  e[k]\,\mathbf{x}^H[k] \notag \\
+  &\quad - \mu\,e^*[k]\,\mathbf{x}[k]\,
+  \widetilde{\mathbf{f}}[k{-}1]\,(I - \mu R_{\mathbf{xx}}). \label{eq:ff_expand}
+\end{align}
+Since $\widetilde{\mathbf{f}}[k{-}1]$ and the time-$k$ quantities $e[k]$, $\mathbf{x}[k]$ are independent (by the temporal whiteness of $a[k]$ and $\mathbf{v}[k]$, as noted in the problem statement), the cross terms vanish and $E[|e[k]|^2\mathbf{x}[k]\mathbf{x}^H[k]] = \sigma_e^2 R_{\mathbf{xx}}$.
+
+Collecting everything:
+\begin{equation}\label{eq:Rff_recursion}
+  \boxed{R_{\widetilde{\mathbf{f}}\widetilde{\mathbf{f}}}[k]
+    = (I - \mu\,R_{\mathbf{xx}})\,
+    R_{\widetilde{\mathbf{f}}\widetilde{\mathbf{f}}}[k{-}1]\,
+    (I - \mu\,R_{\mathbf{xx}})
+  + \mu^2\,\sigma_e^2\,R_{\mathbf{xx}}.}
+\end{equation}
+
+\medskip
+In steady state, $R_{\widetilde{\mathbf{f}}\widetilde{\mathbf{f}}}[k] = R_{\widetilde{\mathbf{f}}\widetilde{\mathbf{f}}}[k{-}1] \triangleq R_{\widetilde{\mathbf{f}}\widetilde{\mathbf{f}}}$. I expand the right side of \eqref{eq:Rff_recursion}:
+\[
+  R_{\widetilde{\mathbf{f}}\widetilde{\mathbf{f}}}
+  = R_{\widetilde{\mathbf{f}}\widetilde{\mathbf{f}}}
+  - \mu\,R_{\mathbf{xx}}\,R_{\widetilde{\mathbf{f}}\widetilde{\mathbf{f}}}
+  - \mu\,R_{\widetilde{\mathbf{f}}\widetilde{\mathbf{f}}}\,R_{\mathbf{xx}}
+  + \underbrace{\mu^2\,R_{\mathbf{xx}}\,R_{\widetilde{\mathbf{f}}\widetilde{\mathbf{f}}}\,R_{\mathbf{xx}}}_{O(\mu^2),\;\text{neglect}}
+  + \mu^2\,\sigma_e^2\,R_{\mathbf{xx}}.
+\]
+Canceling $R_{\widetilde{\mathbf{f}}\widetilde{\mathbf{f}}}$ from both sides, neglecting $\mu^2 R_{\mathbf{xx}}R_{\widetilde{\mathbf{f}}\widetilde{\mathbf{f}}}R_{\mathbf{xx}}$ (second order in $\mu$ times the unknown) but retaining the $\mu^2\sigma_e^2 R_{\mathbf{xx}}$ driving term, and dividing by $\mu$:
+\begin{equation}\label{eq:lyapunov}
+  R_{\mathbf{xx}}\,R_{\widetilde{\mathbf{f}}\widetilde{\mathbf{f}}}
+  + R_{\widetilde{\mathbf{f}}\widetilde{\mathbf{f}}}\,R_{\mathbf{xx}}
+  = \mu\,\sigma_e^2\,R_{\mathbf{xx}}.
+\end{equation}
+To extract the EMSE, I take the trace of both sides. Using $\operatorname{tr}\{AB\} = \operatorname{tr}\{BA\}$:
+\[
+  \operatorname{tr}\!\left\{R_{\mathbf{xx}}\,R_{\widetilde{\mathbf{f}}\widetilde{\mathbf{f}}}\right\}
+  + \operatorname{tr}\!\left\{R_{\widetilde{\mathbf{f}}\widetilde{\mathbf{f}}}\,R_{\mathbf{xx}}\right\}
+  = 2\,\underbrace{\operatorname{tr}\!\left\{R_{\widetilde{\mathbf{f}}\widetilde{\mathbf{f}}}\,R_{\mathbf{xx}}\right\}}_{\text{EMSE, from eq.~(4)}}
+  = \mu\,\sigma_e^2\,\operatorname{tr}\{R_{\mathbf{xx}}\}.
+\]
+Therefore:
+\begin{equation}\label{eq:emse}
+  \boxed{\text{EMSE} = \frac{\mu}{2}\,\sigma_e^2\,\operatorname{tr}\{R_{\mathbf{xx}}\},}
+\end{equation}
+confirming equation~(7) in the homework. As noted in the problem statement, $R_{\mathbf{xx}} = \mathbf{h}^{\perp H}R_{\mathbf{vv}}\mathbf{h}^\perp$ is not Toeplitz with unequal diagonal elements.
+
+\medskip
+From equation~(4) in the problem statement, the a~priori error is $\epsilon[k] = e[k] + \widetilde{\mathbf{f}}[k{-}1]\,\mathbf{x}[k]$. Substituting the simplified $e[k]$ from \eqref{eq:ek_simplified} and $\mathbf{x}[k] = \mathbf{h}^{\perp\prime H}\mathbf{v}'[k]$:
+\begin{equation}\label{eq:eps_full}
+  \boxed{\epsilon[k] = \underbrace{\|\mathbf{h}\|^2\,a[k]}_{\text{signal}}
+    + \underbrace{\mathbf{h}'^H P_{\mathbf{h}^{\perp\prime}}^{\perp}\,\mathbf{v}'[k]}_{\text{MMSE residual noise}}
+  + \underbrace{\widetilde{\mathbf{f}}[k{-}1]\,\mathbf{h}^{\perp\prime H}\,\mathbf{v}'[k]}_{\text{excess noise from adaptation}}.}
+\end{equation}
+I identify the three components:
+the signal part is $\|\mathbf{h}\|^2\,a[k]$ with power $\|\mathbf{h}\|^4\sigma_a^2$;
+the MMSE residual noise $\mathbf{h}'^H P_{\mathbf{h}^{\perp\prime}}^{\perp}\mathbf{v}'[k]$ and the excess noise $\widetilde{\mathbf{f}}[k{-}1]\,\mathbf{h}^{\perp\prime H}\mathbf{v}'[k]$ are mutually uncorrelated because as functions of $\mathbf{v}'[k]$ they project onto orthogonal subspaces ($\operatorname{col}(\mathbf{h}^{\perp\prime})^{\perp}$ and $\operatorname{col}(\mathbf{h}^{\perp\prime})$ respectively).
+
+The total noise power in $\epsilon[k]$ is therefore:
+\[
+  \underbrace{\|P_{\mathbf{h}^{\perp\prime}}^{\perp}\,\mathbf{h}'\|^2}_{\text{MMSE residual}}
+  + \underbrace{\text{EMSE}}_{\text{excess}}
+  = \|P_{\mathbf{h}^{\perp\prime}}^{\perp}\,\mathbf{h}'\|^2
+  + \frac{\mu}{2}\!\left(\|\mathbf{h}\|^4\,\sigma_a^2
+  + \|P_{\mathbf{h}^{\perp\prime}}^{\perp}\,\mathbf{h}'\|^2\right)
+  \operatorname{tr}\{R_{\mathbf{xx}}\},
+\]
+where I substituted $\sigma_e^2$ from \eqref{eq:mmse}. This gives the output SNR:
+\begin{equation}\label{eq:snr_lms}
+  \boxed{\text{SNR} = \frac{\|\mathbf{h}\|^4\,\sigma_a^2}
+    {\|P_{\mathbf{h}^{\perp\prime}}^{\perp}\,\mathbf{h}'\|^2
+      + \dfrac{\mu}{2}\!\left(\|\mathbf{h}\|^4\,\sigma_a^2
+      + \|P_{\mathbf{h}^{\perp\prime}}^{\perp}\,\mathbf{h}'\|^2\right)
+  \operatorname{tr}\{R_{\mathbf{xx}}\}}.}
+\end{equation}
+
+\medskip
+The signal power $\|\mathbf{h}\|^4\sigma_a^2$ appears inside the EMSE through $\sigma_e^2$,
+since the LMS algorithm treats the signal part of $e[k]$ as noise for the adaptation
+of $\mathbf{f}$. This limits the attainable SNR regardless of input SNR, a limitation
+generic to any adaptation algorithm that uses the uncompensated desired response $d[k]$.
+
+\section*{1(d) --- Steady-State Analysis of Signal-Compensated LMS Adaptation of $\mathbf{f}$}
+
+I now consider the signal-compensated desired response
+\[
+  \bar{d}[k] = \mathbf{h}^H\!\left(\mathbf{y}[k] - \mathbf{h}\,a[k]\right)
+  = \mathbf{h}^H\mathbf{v}[k],
+\]
+which is a pure noise signal (the term $\|\mathbf{h}\|^2 a[k]$ has been subtracted out). As noted in the homework, this requires knowledge of $a[k]$, obtained either from training symbols or via decision-directed feedback.
+
+\medskip
+The LMMSE filter for the compensated problem is $\mathbf{f}^o_{\text{comp}} = R_{\bar{d}\mathbf{x}}\,R_{\mathbf{xx}}^{-1}$. I compute $R_{\bar{d}\mathbf{x}}$ explicitly:
+\[
+  R_{\bar{d}\mathbf{x}}
+  = E\!\left[\bar{d}[k]\,\mathbf{x}^H[k]\right]
+  = E\!\left[\mathbf{h}^H\mathbf{v}[k]\;\mathbf{v}^H[k]\,\mathbf{h}^{\perp}\right]
+  = \mathbf{h}^H R_{\mathbf{vv}}\,\mathbf{h}^{\perp}.
+\]
+This is \emph{identical} to $R_{d\mathbf{x}}$ from part~(a). This is expected: the signal $\|\mathbf{h}\|^2 a[k]$ in the original $d[k]$ never contributed to $R_{d\mathbf{x}}$ because $a[k]$ is independent of $\mathbf{x}[k]$. Since $R_{\mathbf{xx}}$ is unaffected:
+\begin{equation}\label{eq:fo_unchanged}
+  \boxed{\mathbf{f}^o_{\text{comp}} = \mathbf{h}^H R_{\mathbf{vv}}\,\mathbf{h}^{\perp}
+    \left(\mathbf{h}^{\perp H} R_{\mathbf{vv}}\,\mathbf{h}^{\perp}\right)^{-1}
+  = \mathbf{f}^o.}
+\end{equation}
+\medskip
+The compensated optimal error is $\bar{e}[k] = \bar{d}[k] - \mathbf{f}^o\,\mathbf{x}[k]$. Substituting $\bar{d}[k] = \mathbf{h}^H\mathbf{v}[k]$ and $\mathbf{f}^o\mathbf{x}[k] = \mathbf{h}^H R_{\mathbf{vv}}\mathbf{h}^{\perp}(R_{\mathbf{xx}})^{-1}\mathbf{h}^{\perp H}\mathbf{v}[k]$:
+\[
+  \bar{e}[k]
+  = \mathbf{h}^H\!\left[I_m
+    - R_{\mathbf{vv}}\,\mathbf{h}^{\perp}
+    \!\left(\mathbf{h}^{\perp H}R_{\mathbf{vv}}\,\mathbf{h}^{\perp}\right)^{-1}
+  \!\mathbf{h}^{\perp H}\right]\!\mathbf{v}[k].
+\]
+This is the same as the noise part of $e[k]$ from \eqref{eq:ek_raw} where the signal term $\|\mathbf{h}\|^2 a[k]$ is simply absent. Applying the same whitening as in part~(a):
+\begin{equation}\label{eq:ebar}
+  \boxed{\bar{e}[k] = \mathbf{h}'^H P_{\mathbf{h}^{\perp\prime}}^{\perp}\,\mathbf{v}'[k],
+    \qquad
+  \bar{\sigma}_e^2 = \|P_{\mathbf{h}^{\perp\prime}}^{\perp}\,\mathbf{h}'\|^2.}
+\end{equation}
+Compared with $\sigma_e^2 = \sigma_a^2\|\mathbf{h}\|^4 + \|P_{\mathbf{h}^{\perp\prime}}^{\perp}\mathbf{h}'\|^2$ from \eqref{eq:mmse}, the signal power $\|\mathbf{h}\|^4\sigma_a^2$ is completely eliminated from the driving noise of the adaptation.
+
+\medskip
+The signal compensation is applied \emph{only} during the adaptation of $\mathbf{f}$: the LMS update uses $\bar{\epsilon}[k] = \bar{d}[k] - \mathbf{f}[k{-}1]\,\mathbf{x}[k]$ as its error signal. The steady-state recursion for $R_{\widetilde{\mathbf{f}}\widetilde{\mathbf{f}}}$ from part~(c) therefore has $\bar{\sigma}_e^2$ in place of $\sigma_e^2$, giving
+\[
+  \text{EMSE}_{\text{comp}}
+  = \frac{\mu}{2}\,\bar{\sigma}_e^2\,\operatorname{tr}\{R_{\mathbf{xx}}\}
+  = \frac{\mu}{2}\,\|P_{\mathbf{h}^{\perp\prime}}^{\perp}\,\mathbf{h}'\|^2\,
+  \operatorname{tr}\{R_{\mathbf{xx}}\}.
+\]
+
+However, once $\mathbf{f}$ has been adapted, it is used in the \emph{original} ICMF circuit. The receiver output is still $\epsilon[k] = d[k] - \mathbf{f}\,\mathbf{x}[k]$ with $d[k] = \mathbf{h}^H\mathbf{y}[k]$. Following the same decomposition as in part~(c), the signal power at the output is $\|\mathbf{h}\|^4\sigma_a^2$ and the total noise power is:
+\[
+  \underbrace{\|P_{\mathbf{h}^{\perp\prime}}^{\perp}\,\mathbf{h}'\|^2}_{\text{MMSE residual}}
+  + \underbrace{\frac{\mu}{2}\,\|P_{\mathbf{h}^{\perp\prime}}^{\perp}\,\mathbf{h}'\|^2\,
+  \operatorname{tr}\{R_{\mathbf{xx}}\}}_{\text{EMSE}_{\text{comp}}}
+  = \|P_{\mathbf{h}^{\perp\prime}}^{\perp}\,\mathbf{h}'\|^2
+  \!\left(1 + \frac{\mu}{2}\,\operatorname{tr}\{R_{\mathbf{xx}}\}\right).
+\]
+The output SNR is therefore:
+\begin{equation}\label{eq:snr_comp}
+  \boxed{\text{SNR}_{\text{comp}}
+    = \frac{\|\mathbf{h}\|^4\,\sigma_a^2}
+    {\|P_{\mathbf{h}^{\perp\prime}}^{\perp}\,\mathbf{h}'\|^2
+  \!\left(1 + \dfrac{\mu}{2}\,\operatorname{tr}\{R_{\mathbf{xx}}\}\right)}.}
+\end{equation}
+
+Since $\sigma_a^2$ no longer appears in $\text{EMSE}_{\text{comp}}$,
+the SNR degradation factor $\bigl(1 + \frac{\mu}{2}\operatorname{tr}
+\{R_{\mathbf{xx}}\}\bigr)^{-1}$ approaches unity as $\mu \to 0$,
+confirming that the SNR degradation due to adaptation can be made
+arbitrarily small with signal compensation.
+
+\section*{1(e) --- LMS Adaptation of the Channel Estimate $\mathbf{h}$}
+
+From now on, $\mathbf{h}^o$ denotes the true (time-invariant) channel. The channel estimation error signal is
+$\mathbf{w}[k](\mathbf{h}) = \mathbf{y}[k] - \mathbf{h}\,a[k]$.
+Since $\mathbf{y}[k] = \mathbf{h}^o a[k] + \mathbf{v}[k]$, the optimal value is simply:
+\begin{equation}\label{eq:wopt}
+  \boxed{\mathbf{w}[k](\mathbf{h}^o) = \mathbf{v}[k],}
+\end{equation}
+confirming that the residual at the true channel is pure noise, as one would expect.
+
+\medskip
+The LMS algorithm performs one iteration of steepest descent per training symbol on the instantaneous error criterion $\|\mathbf{w}[k](\mathbf{h})\|^2 = \mathbf{w}^H[k]\,\mathbf{w}[k]$. Note that this is a \emph{vector} squared norm (an $m\times 1$ vector), unlike the scalar $|\epsilon[k]|^2$ in part~(b).
+
+Following the complex gradient rules seen in lecture, I differentiate with respect to $\mathbf{h}^*$. Since $\mathbf{w} = \mathbf{y} - \mathbf{h}\,a$ depends on $\mathbf{h}$ (not $\mathbf{h}^*$) and $\mathbf{w}^H = \mathbf{y}^H - a^*\mathbf{h}^H$ depends on $\mathbf{h}^*$ (not $\mathbf{h}$), the product rule gives:
+\[
+  \frac{\partial\,\|\mathbf{w}\|^2}{\partial\,\mathbf{h}^*}
+  = \frac{\partial\,\mathbf{w}^H}{\partial\,\mathbf{h}^*}\,\mathbf{w}
+  + \mathbf{w}^H\,\underbrace{\frac{\partial\,\mathbf{w}}{\partial\,\mathbf{h}^*}}_{=\,\mathbf{0}}.
+\]
+For the surviving term, differentiating $w_j^* = y_j^* - h_j^*\,a^*$ gives $\partial w_j^*/\partial h_i^* = -a^*\,\delta_{ij}$, so $\partial\mathbf{w}^H/\partial\mathbf{h}^* = -a^*\,I_m$. Therefore:
+\[
+  \frac{\partial\,\|\mathbf{w}[k]\|^2}{\partial\,\mathbf{h}^*}
+  = -a^*[k]\,I_m\,\mathbf{w}[k]
+  = -a^*[k]\,\mathbf{w}[k].
+\]
+The LMS algorithm applies just one step at a time, yielding the update:
+\begin{equation}\label{eq:lms_h}
+  \boxed{\mathbf{h}[k] = \mathbf{h}[k{-}1] + \nu\,a^*[k]\,\mathbf{w}[k],}
+\end{equation}
+where $\mathbf{w}[k] = \mathbf{y}[k] - \mathbf{h}[k{-}1]\,a[k]$ is the a~priori error and $\nu$ is the stepsize.
+
+\medskip
+With $\widetilde{\mathbf{h}}[k] = \mathbf{h}^o - \mathbf{h}[k]$, I can express the a~priori error in terms of $\widetilde{\mathbf{h}}$:
+\[
+  \mathbf{w}[k]
+  = \mathbf{h}^o\,a[k] + \mathbf{v}[k] - \mathbf{h}[k{-}1]\,a[k]
+  = \widetilde{\mathbf{h}}[k{-}1]\,a[k] + \mathbf{v}[k].
+\]
+Subtracting \eqref{eq:lms_h} from $\mathbf{h}^o$:
+\begin{align}
+  \widetilde{\mathbf{h}}[k]
+  &= \mathbf{h}^o - \mathbf{h}[k{-}1] - \nu\,a^*[k]\,\mathbf{w}[k] \notag \\
+  &= \widetilde{\mathbf{h}}[k{-}1]
+  - \nu\,a^*[k]\!\left(\widetilde{\mathbf{h}}[k{-}1]\,a[k] + \mathbf{v}[k]\right) \notag \\
+  &= \widetilde{\mathbf{h}}[k{-}1]\!\left(1 - \nu\,|a[k]|^2\right)
+  - \nu\,a^*[k]\,\mathbf{v}[k]. \label{eq:htilde_recursion}
+\end{align}
+
+\medskip
+Applying the averaging approximation for small $\nu$ (replacing $|a[k]|^2$ by $\sigma_a^2$):
+\[
+  \widetilde{\mathbf{h}}[k]
+  \approx \widetilde{\mathbf{h}}[k{-}1]\,(1 - \nu\,\sigma_a^2)
+  - \nu\,a^*[k]\,\mathbf{v}[k].
+\]
+I form $R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}}[k] = E[\widetilde{\mathbf{h}}[k]\,\widetilde{\mathbf{h}}^H[k]]$. Since $\widetilde{\mathbf{h}}[k{-}1]$ depends only on past training data, it is independent of $a[k]$ and $\mathbf{v}[k]$ at time $k$, so the cross terms vanish. The driving term factors as $E[\nu^2\,|a[k]|^2\,\mathbf{v}[k]\,\mathbf{v}^H[k]] = \nu^2\sigma_a^2\,R_{\mathbf{vv}}$ (by independence of $a[k]$ and $\mathbf{v}[k]$). This gives:
+\begin{equation}\label{eq:Rhh_recursion}
+  R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}}[k]
+  = (1 - \nu\,\sigma_a^2)^2\,
+  R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}}[k{-}1]
+  + \nu^2\,\sigma_a^2\,R_{\mathbf{vv}}.
+\end{equation}
+
+Setting $R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}}[k] = R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}}[k{-}1] \triangleq R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}}$ and expanding $(1 - \nu\sigma_a^2)^2 = 1 - 2\nu\sigma_a^2 + \nu^2\sigma_a^4$:
+\[
+  R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}}
+  = \left(1 - 2\nu\sigma_a^2 + \nu^2\sigma_a^4\right)
+  R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}}
+  + \nu^2\sigma_a^2\,R_{\mathbf{vv}}.
+\]
+Canceling $R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}}$ from both sides:
+\[
+  \left(2\nu\sigma_a^2 - \nu^2\sigma_a^4\right)
+  R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}}
+  = \nu^2\sigma_a^2\,R_{\mathbf{vv}}.
+\]
+Neglecting the $O(\nu^2)$ term $\nu^2\sigma_a^4 R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}}$ on the left and dividing by $2\nu\sigma_a^2$:
+\begin{equation}\label{eq:Reheh}
+  \boxed{R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}} = \frac{\nu}{2}\,R_{\mathbf{vv}}.}
+\end{equation}
+As expected, $R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}} \to \mathbf{0}$
+as $\nu \to 0$: a smaller stepsize yields a more accurate channel estimate.
+
+\section*{1(f) --- Effect of Channel Adaptation on LMMSE ICMF: Long-Term IC Estimation}
+
+I now analyze the impact of the channel estimation error $\widetilde{\mathbf{h}} = \mathbf{h}^o - \mathbf{h}$ on the ICMF when $\mathbf{f}$ is adapted using \emph{long-term} statistics, averaging over $\mathbf{v}$, $a[k]$, and $\widetilde{\mathbf{h}}$. The ICMF uses the estimated channel $\mathbf{h} = \mathbf{h}^o - \widetilde{\mathbf{h}}$ and correspondingly $\mathbf{h}^{\perp} = \mathbf{h}^{o\perp} - \widetilde{\mathbf{h}}^{\perp}$ (where $\widetilde{\mathbf{h}}^{\perp}$ is the error on $\mathbf{h}^{\perp}$, not the orthogonal complement of $\widetilde{\mathbf{h}}$). For the upper branch:
+\begin{align*}
+  d[k] &= \mathbf{h}^H\mathbf{y}[k]
+  = (\mathbf{h}^o - \widetilde{\mathbf{h}})^H(\mathbf{h}^o\,a[k] + \mathbf{v}[k]) \\
+  &= \|\mathbf{h}^o\|^2 a[k] + \mathbf{h}^{oH}\mathbf{v}[k]
+  - \widetilde{\mathbf{h}}^H\mathbf{h}^o\,a[k]
+  - \underbrace{\widetilde{\mathbf{h}}^H\mathbf{v}[k]}_{\text{neglect}}.
+\end{align*}
+I drop the $\widetilde{\mathbf{h}}^H\mathbf{v}[k]$ term as a product of two small/noise quantities. For the lower branch:
+\begin{align*}
+  \mathbf{x}[k] &= \mathbf{h}^{\perp H}\mathbf{y}[k]
+  = (\mathbf{h}^{o\perp} - \widetilde{\mathbf{h}}^{\perp})^H
+  (\mathbf{h}^o\,a[k] + \mathbf{v}[k]) \\
+  &= \underbrace{\mathbf{h}^{o\perp H}\mathbf{h}^o}_{=\,\mathbf{0}}\,a[k]
+  - \widetilde{\mathbf{h}}^{\perp H}\mathbf{h}^o\,a[k]
+  + \mathbf{h}^{o\perp H}\mathbf{v}[k]
+  - \underbrace{\widetilde{\mathbf{h}}^{\perp H}\mathbf{v}[k]}_{\text{neglect}}.
+\end{align*}
+Applying the first-order relation~(8) from the problem statement, $\widetilde{\mathbf{h}}^{\perp H}\mathbf{h}^o \approx -\mathbf{h}^{o\perp H}\widetilde{\mathbf{h}}$ (which follows from differentiating the constraint $\mathbf{h}^{\perp H}\mathbf{h} = \mathbf{0}$), the signal descriptions become:
+\begin{equation}\label{eq:dk_f}
+  d[k] \approx \bigl(\|\mathbf{h}^o\|^2 - \widetilde{\mathbf{h}}^H\mathbf{h}^o\bigr)\,a[k]
+  + \mathbf{h}^{oH}\mathbf{v}[k],
+\end{equation}
+\begin{equation}\label{eq:xk_f}
+  \mathbf{x}[k] \approx
+  \underbrace{\mathbf{h}^{o\perp H}\widetilde{\mathbf{h}}\,a[k]}_{\text{signal leakage}}
+  + \mathbf{h}^{o\perp H}\mathbf{v}[k].
+\end{equation}
+The signal leakage $\mathbf{h}^{o\perp H}\widetilde{\mathbf{h}}\,a[k]$ in $\mathbf{x}[k]$ is a new feature: the blocking filter no longer perfectly nulls the signal.
+
+\medskip
+I average over $a[k]$, $\mathbf{v}[k]$, and $\widetilde{\mathbf{h}}$ (long-term). Since $a[k]$, $\mathbf{v}[k]$, and $\widetilde{\mathbf{h}}$ are mutually independent:
+\begin{align*}
+  R_{d\mathbf{x}}
+  &= E\!\left[d[k]\,\mathbf{x}^H[k]\right] \\
+  &= \sigma_a^2\,E\!\left[
+    \bigl(\|\mathbf{h}^o\|^2 - \widetilde{\mathbf{h}}^H\mathbf{h}^o\bigr)\,
+  \widetilde{\mathbf{h}}^H\mathbf{h}^{o\perp}\right]
+  + \mathbf{h}^{oH}R_{\mathbf{vv}}\,\mathbf{h}^{o\perp}.
+\end{align*}
+The first term involves $E[\widetilde{\mathbf{h}}^H] = \mathbf{0}$ (which kills the $\|\mathbf{h}^o\|^2$ part) and $E[\widetilde{\mathbf{h}}^H\mathbf{h}^o\cdot\widetilde{\mathbf{h}}^H] = \mathbf{h}^{oH}E[\widetilde{\mathbf{h}}\,\widetilde{\mathbf{h}}^T] = \mathbf{0}$ (the pseudo-covariance vanishes for proper complex $\widetilde{\mathbf{h}}$). Therefore:
+\[
+  R_{d\mathbf{x}} = \mathbf{h}^{oH}R_{\mathbf{vv}}\,\mathbf{h}^{o\perp}
+  = R_{d\mathbf{x}}^o \quad \text{(unchanged)}.
+\]
+
+For $R_{\mathbf{xx}}$, the signal-leakage $\times$ signal-leakage term \emph{does} survive because it involves $E[\widetilde{\mathbf{h}}\,\widetilde{\mathbf{h}}^H] = R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}} \neq \mathbf{0}$:
+\begin{equation}\label{eq:Rxx_f}
+  R_{\mathbf{xx}}
+  = \underbrace{\mathbf{h}^{o\perp H}R_{\mathbf{vv}}\,\mathbf{h}^{o\perp}}_{R_{\mathbf{xx}}^o}
+  + \sigma_a^2\,\mathbf{h}^{o\perp H}
+  R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}}\,\mathbf{h}^{o\perp}
+  \;\triangleq\; R_{\mathbf{xx}}^o + \Delta R_{\mathbf{xx}}.
+\end{equation}
+
+\medskip
+Since $R_{d\mathbf{x}}$ is unchanged, $\mathbf{f} = R_{d\mathbf{x}}^o\,(R_{\mathbf{xx}}^o + \Delta R_{\mathbf{xx}})^{-1}$. Expanding the inverse to first order in $\Delta R_{\mathbf{xx}}$:
+\begin{equation}\label{eq:f_perturbed}
+  \boxed{\mathbf{f}
+    \approx \mathbf{f}^o\!\left(I
+      - \sigma_a^2\,\mathbf{h}^{o\perp H}
+      R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}}\,\mathbf{h}^{o\perp}\,
+  (R_{\mathbf{xx}}^o)^{-1}\right).}
+\end{equation}
+
+\medskip
+I use the LMMSE property $\text{MSE} = R_{dd} - R_{d\mathbf{x}}\,R_{\mathbf{xx}}^{-1}\,R_{\mathbf{x}d}$ to compute the MSE increase cleanly. Since $R_{d\mathbf{x}} = R_{d\mathbf{x}}^o$ is unchanged:
+\[
+  \Delta\text{MSE}
+  = \underbrace{(R_{dd} - R_{dd}^o)}_{\text{from fluctuation in } d[k]}
+  \;-\; R_{d\mathbf{x}}^o\!\left(R_{\mathbf{xx}}^{-1} - (R_{\mathbf{xx}}^o)^{-1}\right)R_{\mathbf{x}d}^o.
+\]
+For the first term, the only change in $R_{dd} = E[|d[k]|^2]$ comes from the fluctuating signal amplitude in \eqref{eq:dk_f}:
+\[
+  R_{dd} - R_{dd}^o
+  = \sigma_a^2\,\mathbf{h}^{oH}R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}}\,\mathbf{h}^o.
+\]
+For the second term, I expand $R_{\mathbf{xx}}^{-1} \approx (R_{\mathbf{xx}}^o)^{-1} - (R_{\mathbf{xx}}^o)^{-1}\Delta R_{\mathbf{xx}}\,(R_{\mathbf{xx}}^o)^{-1}$ and recognize $R_{d\mathbf{x}}^o(R_{\mathbf{xx}}^o)^{-1} = \mathbf{f}^o$:
+\[
+  -R_{d\mathbf{x}}^o\!\left(R_{\mathbf{xx}}^{-1} - (R_{\mathbf{xx}}^o)^{-1}\right)R_{\mathbf{x}d}^o
+  \approx \mathbf{f}^o\,\Delta R_{\mathbf{xx}}\,\mathbf{f}^{oH}
+  = \sigma_a^2\,\mathbf{f}^o\,\mathbf{h}^{o\perp H}
+  R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}}\,\mathbf{h}^{o\perp}\,\mathbf{f}^{oH}.
+\]
+Combining the two contributions:
+\begin{equation}\label{eq:DeltaMSE_raw}
+  \Delta\text{MSE}
+  = \sigma_a^2\!\left(
+    \mathbf{h}^{oH}R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}}\,\mathbf{h}^o
+    + \mathbf{f}^o\,\mathbf{h}^{o\perp H}
+    R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}}\,\mathbf{h}^{o\perp}\,
+  \mathbf{f}^{oH}\right).
+\end{equation}
+
+\medskip
+Substituting $R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}} = \frac{\nu}{2}R_{\mathbf{vv}}$ from \eqref{eq:Reheh} and using $\mathbf{h}' = R_{\mathbf{vv}}^{H/2}\mathbf{h}^o$, $\mathbf{h}^{\perp\prime} = R_{\mathbf{vv}}^{H/2}\mathbf{h}^{o\perp}$:
+\[
+  \mathbf{h}^{oH}R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}}\,\mathbf{h}^o
+  = \tfrac{\nu}{2}\,\mathbf{h}^{oH}R_{\mathbf{vv}}\,\mathbf{h}^o
+  = \tfrac{\nu}{2}\,\|\mathbf{h}'\|^2.
+\]
+For the second term, I note that $\mathbf{h}^{o\perp H}R_{\mathbf{vv}}\,\mathbf{h}^{o\perp} = \mathbf{h}^{\perp\prime H}\mathbf{h}^{\perp\prime} = R_{\mathbf{xx}}^o$ (in whitened form), so:
+\[
+  \mathbf{f}^o\,\mathbf{h}^{o\perp H}R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}}\,
+  \mathbf{h}^{o\perp}\,\mathbf{f}^{oH}
+  = \tfrac{\nu}{2}\,\mathbf{f}^o\,R_{\mathbf{xx}}^o\,\mathbf{f}^{oH}.
+\]
+Using $\mathbf{f}^o = \mathbf{h}'^H\mathbf{h}^{\perp\prime}(\mathbf{h}^{\perp\prime H}\mathbf{h}^{\perp\prime})^{-1}$, I compute:
+\[
+  \mathbf{f}^o\,R_{\mathbf{xx}}^o\,\mathbf{f}^{oH}
+  = \mathbf{h}'^H\,
+  \underbrace{\mathbf{h}^{\perp\prime}
+    (\mathbf{h}^{\perp\prime H}\mathbf{h}^{\perp\prime})^{-1}
+  \mathbf{h}^{\perp\prime H}}_{P_{\mathbf{h}^{\perp\prime}}}\,\mathbf{h}'
+  = \|P_{\mathbf{h}^{\perp\prime}}\,\mathbf{h}'\|^2.
+\]
+Assembling:
+\begin{equation}\label{eq:DeltaMSE_whitened}
+  \boxed{\Delta\text{MSE}
+    = \frac{\nu}{2}\,\sigma_a^2
+  \bigl(\|\mathbf{h}'\|^2 + \|P_{\mathbf{h}^{\perp\prime}}\,\mathbf{h}'\|^2\bigr).}
+\end{equation}
+The first term ($\|\mathbf{h}'\|^2$) quantifies the signal-power fluctuation in $d[k]$; the second ($\|P_{\mathbf{h}^{\perp\prime}}\mathbf{h}'\|^2$) quantifies the signal leakage into $\mathbf{x}[k]$ that the IC filter partially cancels.
+\medskip
+
+When $R_{\mathbf{vv}} = \sigma_v^2 I_m$, we have $\mathbf{h}' = \sigma_v\,\mathbf{h}^o$ and $\mathbf{h}^{\perp\prime} = \sigma_v\,\mathbf{h}^{o\perp}$, so orthogonality is preserved: $P_{\mathbf{h}^{\perp\prime}}\,\mathbf{h}' = \mathbf{0}$. The $\Delta\text{MSE}$ reduces to:
+\begin{equation}\label{eq:DeltaMSE_white}
+  \boxed{\Delta\text{MSE}\big|_{R_{\mathbf{vv}}=\sigma_v^2 I}
+  = \frac{\nu}{2}\,\sigma_a^2\,\sigma_v^2\,\|\mathbf{h}^o\|^2.}
+\end{equation}
+
+\section*{1(g) --- Effect of Channel Adaptation on LMMSE ICMF: Short-Term IC Estimation}
+
+I now consider the case where $\mathbf{f}$ is adapted using \emph{short-term} statistics: averaging only over $\mathbf{v}[k]$ and $a[k]$ within a block where $\widetilde{\mathbf{h}}$ is constant. Unlike the long-term case in part~(f), the signal leakage in $\mathbf{x}[k]$ now creates \emph{correlation} between $d[k]$ and $\mathbf{x}[k]$, because $\widetilde{\mathbf{h}}$ is not averaged out.
+
+\medskip
+Starting from the same first-order signal descriptions \eqref{eq:dk_f}--\eqref{eq:xk_f} and averaging over $a[k]$ and $\mathbf{v}[k]$ only (with $\widetilde{\mathbf{h}}$ fixed), the signal $\times$ signal cross-term in $R_{d\mathbf{x}}$ no longer vanishes. To first order in $\widetilde{\mathbf{h}}$:
+\begin{align}
+  R_{d\mathbf{x}}
+  &= \sigma_a^2
+  \underbrace{\bigl(\|\mathbf{h}^o\|^2 - \widetilde{\mathbf{h}}^H\mathbf{h}^o\bigr)}_{\text{signal amplitude in } d}\,
+  \underbrace{\widetilde{\mathbf{h}}^H\mathbf{h}^{o\perp}}_{\text{leakage in } \mathbf{x}}
+  + \mathbf{h}^{oH}R_{\mathbf{vv}}\,\mathbf{h}^{o\perp} \notag \\
+  &\approx R_{d\mathbf{x}}^o
+  + \sigma_a^2\,\|\mathbf{h}^o\|^2\,\widetilde{\mathbf{h}}^H\mathbf{h}^{o\perp}, \label{eq:Rdx_g1}
+\end{align}
+where I dropped the second-order product $\widetilde{\mathbf{h}}^H\mathbf{h}^o\cdot\widetilde{\mathbf{h}}^H\mathbf{h}^{o\perp}$.
+
+For $R_{\mathbf{xx}}$, the leakage $\times$ leakage contribution $\sigma_a^2\,|\mathbf{h}^{o\perp H}\widetilde{\mathbf{h}}|^2$ is second order in $\widetilde{\mathbf{h}}$, so:
+\[
+  R_{\mathbf{xx}} \approx R_{\mathbf{xx}}^o.
+\]
+
+\medskip
+Since $R_{\mathbf{xx}}$ is unchanged to first order:
+\begin{equation}\label{eq:f_g}
+  \boxed{\mathbf{f} \approx \mathbf{f}^o
+    + \sigma_a^2\,\|\mathbf{h}^o\|^2\,
+    \widetilde{\mathbf{h}}^H\mathbf{h}^{o\perp}(R_{\mathbf{xx}}^o)^{-1}
+  \triangleq \mathbf{f}^o + \Delta\mathbf{f}.}
+\end{equation}
+
+I write $d[k] = d^o[k] + \delta d[k]$ and $\mathbf{x}[k] = \mathbf{x}^o[k] + \delta\mathbf{x}[k]$ with
+\[
+  d^o[k] = \|\mathbf{h}^o\|^2 a[k] + \mathbf{h}^{oH}\mathbf{v}[k], \quad
+  \delta d[k] = -\widetilde{\mathbf{h}}^H\mathbf{h}^o\,a[k], \quad
+  \delta\mathbf{x}[k] = \mathbf{h}^{o\perp H}\widetilde{\mathbf{h}}\,a[k].
+\]
+Then $e[k] = d[k] - \mathbf{f}\,\mathbf{x}[k] = (d^o + \delta d) - (\mathbf{f}^o + \Delta\mathbf{f})(\mathbf{x}^o + \delta\mathbf{x})$. Expanding and keeping only first-order terms:
+\begin{align}
+  e[k] &= \underbrace{d^o[k] - \mathbf{f}^o\mathbf{x}^o[k]}_{e^o[k]}
+  + \delta d[k] - \mathbf{f}^o\,\delta\mathbf{x}[k]
+  - \Delta\mathbf{f}\,\mathbf{x}^o[k] + O(\widetilde{\mathbf{h}}^2). \notag
+\end{align}
+Substituting the explicit forms:
+\begin{equation}\label{eq:ek_g}
+  \boxed{e[k] = e^o[k]
+    - \underbrace{\bigl(\widetilde{\mathbf{h}}^H\mathbf{h}^o
+    + \mathbf{f}^o\mathbf{h}^{o\perp H}\widetilde{\mathbf{h}}\bigr)\,a[k]}_{\text{term A}}
+    - \underbrace{\sigma_a^2\,\|\mathbf{h}^o\|^2\,
+      \widetilde{\mathbf{h}}^H\mathbf{h}^{o\perp}(R_{\mathbf{xx}}^o)^{-1}\,
+  \mathbf{h}^{o\perp H}\mathbf{v}[k]}_{\text{term B}}.}
+\end{equation}
+Terms~A and B are mutually uncorrelated because A is proportional
+to $a[k]$ while B is proportional to $\mathbf{v}[k]$, and these
+are independent by assumption.
+
+\medskip
+I now compute $E|e[k]|^2$ averaged over all three sources of randomness: $a[k]$, $\mathbf{v}[k]$, and $\widetilde{\mathbf{h}}$.
+
+\emph{Cross terms of $e^o$ with A and B.}\;
+The cross-term $E[e^o\cdot A^*]$: the signal part of $e^o$ (proportional to $a[k]$) yields $E_{\widetilde{\mathbf{h}}}[\widetilde{\mathbf{h}}^H\mathbf{h}^o + \mathbf{f}^o\mathbf{h}^{o\perp H}\widetilde{\mathbf{h}}] = \mathbf{0}$ since $E[\widetilde{\mathbf{h}}] = \mathbf{0}$. The cross-term $E[e^o\cdot B^*]$: the noise part of $e^o$ lives in $\operatorname{col}(\mathbf{h}^{\perp\prime})^{\perp}$ while term~B involves $\mathbf{h}^{o\perp H}\mathbf{v}[k]$ in $\operatorname{col}(\mathbf{h}^{\perp\prime})$. Both cross-terms therefore vanish.
+
+\emph{Power of term~A.}\;
+I define $\mathbf{u} = \mathbf{h}^o$ and $\mathbf{g} = \mathbf{h}^{o\perp}\mathbf{f}^{oH}$, so that
+term~A~$= -(\widetilde{\mathbf{h}}^H\mathbf{u} + \mathbf{g}^H\widetilde{\mathbf{h}})\,a[k]$.
+Expanding the squared magnitude:
+\[
+  |\text{A}|^2/\sigma_a^2
+  = |\widetilde{\mathbf{h}}^H\mathbf{u}|^2
+  + (\widetilde{\mathbf{h}}^H\mathbf{u})(\widetilde{\mathbf{h}}^H\mathbf{g})
+  + (\mathbf{g}^H\widetilde{\mathbf{h}})(\mathbf{u}^H\widetilde{\mathbf{h}})
+  + |\mathbf{g}^H\widetilde{\mathbf{h}}|^2.
+\]
+By properness of $\widetilde{\mathbf{h}}$ ($E[\widetilde{\mathbf{h}}\,\widetilde{\mathbf{h}}^T] = \mathbf{0}$),
+the cross-term
+$E[(\widetilde{\mathbf{h}}^H\mathbf{u})(\widetilde{\mathbf{h}}^H\mathbf{g})]
+= \mathbf{u}^T E[\widetilde{\mathbf{h}}^*\widetilde{\mathbf{h}}^T]^T\mathbf{g}^*
+= \mathbf{0}$
+and its conjugate both vanish. The surviving diagonal terms give:
+\[
+  E[|\text{A}|^2]
+  = \sigma_a^2\bigl(
+    \mathbf{u}^H R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}}\,\mathbf{u}
+    + \mathbf{g}^H R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}}\,\mathbf{g}
+  \bigr)
+  = \frac{\nu}{2}\,\sigma_a^2\bigl(
+    \mathbf{u}^H R_{\mathbf{vv}}\,\mathbf{u}
+    + \mathbf{g}^H R_{\mathbf{vv}}\,\mathbf{g}
+  \bigr).
+\]
+In whitened coordinates, $\mathbf{u}^H R_{\mathbf{vv}}\,\mathbf{u} = \|\mathbf{h}'\|^2$. For the second term, $R_{\mathbf{vv}}^{H/2}\mathbf{g} = \mathbf{h}^{\perp\prime}\mathbf{f}^{oH}$. Using $\mathbf{f}^o = \mathbf{h}'^H\mathbf{h}^{\perp\prime}(\mathbf{h}^{\perp\prime H}\mathbf{h}^{\perp\prime})^{-1}$ from part~(a), I obtain $\mathbf{h}^{\perp\prime}\mathbf{f}^{oH} = P_{\mathbf{h}^{\perp\prime}}\mathbf{h}'$, so:
+\[
+  \mathbf{g}^H R_{\mathbf{vv}}\,\mathbf{g}
+  = \|P_{\mathbf{h}^{\perp\prime}}\mathbf{h}'\|^2.
+\]
+Decomposing $\|\mathbf{h}'\|^2 = \|P_{\mathbf{h}^{\perp\prime}}^{\perp}\mathbf{h}'\|^2 + \|P_{\mathbf{h}^{\perp\prime}}\mathbf{h}'\|^2$:
+\begin{equation}\label{eq:powerA}
+  E[|\text{A}|^2]
+  = \frac{\nu}{2}\,\sigma_a^2\bigl(
+    \|P_{\mathbf{h}^{\perp\prime}}^{\perp}\mathbf{h}'\|^2
+    + 2\,\|P_{\mathbf{h}^{\perp\prime}}\mathbf{h}'\|^2
+  \bigr).
+\end{equation}
+
+\emph{Power of term~B.}\;
+Averaging first over $\mathbf{v}[k]$ (with $\widetilde{\mathbf{h}}$ fixed), using $R_{\mathbf{xx}}^o = \mathbf{h}^{o\perp H}R_{\mathbf{vv}}\mathbf{h}^{o\perp}$:
+\begin{align*}
+  E_{\mathbf{v}}[|B|^2]
+  &= \sigma_a^4\|\mathbf{h}^o\|^4\,
+  \widetilde{\mathbf{h}}^H\mathbf{h}^{o\perp}
+  (R_{\mathbf{xx}}^o)^{-1}
+  \underbrace{\mathbf{h}^{o\perp H}R_{\mathbf{vv}}\mathbf{h}^{o\perp}}_{R_{\mathbf{xx}}^o}
+  (R_{\mathbf{xx}}^o)^{-1}
+  \mathbf{h}^{o\perp H}\widetilde{\mathbf{h}} \\
+  &= \sigma_a^4\|\mathbf{h}^o\|^4\,
+  \widetilde{\mathbf{h}}^H\mathbf{h}^{o\perp}
+  (R_{\mathbf{xx}}^o)^{-1}
+  \mathbf{h}^{o\perp H}\widetilde{\mathbf{h}}.
+\end{align*}
+Averaging over $\widetilde{\mathbf{h}}$ with $R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}} = \frac{\nu}{2}R_{\mathbf{vv}}$:
+\begin{align*}
+  E_{\widetilde{\mathbf{h}}}[E_{\mathbf{v}}[|B|^2]]
+  &= \sigma_a^4\|\mathbf{h}^o\|^4\,
+  \operatorname{tr}\!\left\{
+    (R_{\mathbf{xx}}^o)^{-1}\mathbf{h}^{o\perp H}
+  \tfrac{\nu}{2}R_{\mathbf{vv}}\,\mathbf{h}^{o\perp}\right\} \\
+  &= \tfrac{\nu}{2}\,\sigma_a^4\|\mathbf{h}^o\|^4\,
+  \operatorname{tr}\!\left\{
+  \underbrace{(R_{\mathbf{xx}}^o)^{-1}R_{\mathbf{xx}}^o}_{I_{m-1}}\right\}
+  = \tfrac{\nu}{2}\,(m{-}1)\,\sigma_a^4\,\|\mathbf{h}^o\|^4.
+\end{align*}
+
+Adding the unperturbed MMSE $\sigma_e^{o\,2} = \sigma_a^2\|\mathbf{h}^o\|^4 + \|P_{\mathbf{h}^{\perp\prime}}^{\perp}\mathbf{h}'\|^2$ from \eqref{eq:mmse}:
+\begin{equation}\label{eq:mmse_g_full}
+  \boxed{E|e[k]|^2 = \sigma_e^{o\,2}
+    + \frac{\nu}{2}\,\sigma_a^2
+    \bigl(\|P_{\mathbf{h}^{\perp\prime}}^{\perp}\mathbf{h}'\|^2
+    + 2\,\|P_{\mathbf{h}^{\perp\prime}}\mathbf{h}'\|^2\bigr)
+  + \frac{\nu}{2}(m{-}1)\,\sigma_a^4\,\|\mathbf{h}^o\|^4.}
+\end{equation}
+
+\medskip
+The receiver, knowing only $\mathbf{h} = \mathbf{h}^o - \widetilde{\mathbf{h}}$, assumes the signal part is $\|\mathbf{h}^o - \widetilde{\mathbf{h}}\|^2\,a[k]$ and treats the rest as noise. The signal power (averaged over $\widetilde{\mathbf{h}}$) is $E[\|\mathbf{h}^o - \widetilde{\mathbf{h}}\|^4]\,\sigma_a^2$. From the Appendix (expanding $\|\mathbf{h}\|^4$ to first order in $\nu$):
+\[
+  E[\|\mathbf{h}^o - \widetilde{\mathbf{h}}\|^4]
+  = \|\mathbf{h}^o\|^4
+  + \nu\bigl(\|\mathbf{h}'\|^2
+  + \|\mathbf{h}^o\|^2\operatorname{tr}(R_{\mathbf{vv}})\bigr)
+  + O(\nu^2).
+\]
+The noise power is $E|e[k]|^2$ minus the signal power $E[\|\mathbf{h}\|^4]\sigma_a^2$.
+Subtracting from \eqref{eq:mmse_g_full} and using $\sigma_e^{o\,2} = \sigma_a^2\|\mathbf{h}^o\|^4 + \|P_{\mathbf{h}^{\perp\prime}}^{\perp}\mathbf{h}'\|^2$, the $\|\mathbf{h}^o\|^4\sigma_a^2$ terms cancel between $\sigma_e^{o\,2}$ and $E[\|\mathbf{h}\|^4]\sigma_a^2$. I now collect the remaining terms to first order in $\nu$. Writing $\|\mathbf{h}'\|^2 = \|P_{\mathbf{h}^{\perp\prime}}^{\perp}\mathbf{h}'\|^2 + \|P_{\mathbf{h}^{\perp\prime}}\mathbf{h}'\|^2$, the noise power becomes:
+\begin{align*}
+  \text{Noise}
+  &= \|P_{\mathbf{h}^{\perp\prime}}^{\perp}\mathbf{h}'\|^2
+  + \frac{\nu}{2}\,\sigma_a^2\bigl(
+    \|P^{\perp}\mathbf{h}'\|^2
+  + 2\,\|P\mathbf{h}'\|^2\bigr)
+  + \frac{\nu}{2}(m{-}1)\,\sigma_a^4\|\mathbf{h}^o\|^4 \\
+  &\quad - \nu\sigma_a^2\bigl(
+  \|P^{\perp}\mathbf{h}'\|^2 + \|P\mathbf{h}'\|^2\bigr)
+  - \nu\sigma_a^2\|\mathbf{h}^o\|^2\operatorname{tr}(R_{\mathbf{vv}}) \\[4pt]
+  &= \|P^{\perp}\mathbf{h}'\|^2
+  \!\left(1 - \frac{\nu}{2}\,\sigma_a^2\right)
+  + \frac{\nu}{2}(m{-}1)\,\sigma_a^4\|\mathbf{h}^o\|^4
+  - \nu\sigma_a^2\|\mathbf{h}^o\|^2\operatorname{tr}(R_{\mathbf{vv}}),
+\end{align*}
+where I used the shorthand $P = P_{\mathbf{h}^{\perp\prime}}$, $P^{\perp} = P_{\mathbf{h}^{\perp\prime}}^{\perp}$. The output SNR is therefore:
+\begin{equation}\label{eq:snr_g}
+  \boxed{\text{SNR}
+    = \frac{\left[\|\mathbf{h}^o\|^4
+        + \nu\bigl(\|\mathbf{h}'\|^2
+    + \|\mathbf{h}^o\|^2\operatorname{tr}(R_{\mathbf{vv}})\bigr)\right]\sigma_a^2}
+    {\|P_{\mathbf{h}^{\perp\prime}}^{\perp}\mathbf{h}'\|^2
+      \left(1 - \dfrac{\nu}{2}\,\sigma_a^2\right)
+      - \nu\sigma_a^2\|\mathbf{h}^o\|^2\operatorname{tr}(R_{\mathbf{vv}})
+  + \dfrac{\nu}{2}(m{-}1)\,\sigma_a^4\,\|\mathbf{h}^o\|^4}.}
+\end{equation}
+
+As in part~(c), the signal power $\sigma_a^4\|\mathbf{h}^o\|^4$ appears in the denominator via the short-term IC adaptation chasing the signal leakage, leading to partial signal cancellation. However, unlike a standard GSC with a \emph{fixed} blocking-filter error, the output SNR here \emph{remains bounded away from zero} as the received SNR increases. The reason is that $R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}} = \frac{\nu}{2}R_{\mathbf{vv}}$ \emph{decreases} with the noise level: as $\sigma_a^2 / \sigma_v^2 \to \infty$, both the numerator and the signal-cancellation term in the denominator scale as $\sigma_a^4\|\mathbf{h}^o\|^4$, so their ratio stays finite.
+
+\newpage
+\appendix
+\section{Computation of $E[\|\mathbf{h}^o - \widetilde{\mathbf{h}}\|^4]$}
+\label{app:Eh4}
+
+This appendix derives the expected value of $\|\mathbf{h}\|^4 = \|\mathbf{h}^o - \widetilde{\mathbf{h}}\|^4$ to first order in $\nu$, as needed for the SNR computation in part~(g).
+
+I expand $\|\mathbf{h}\|^2 = \|\mathbf{h}^o\|^2 - \widetilde{\mathbf{h}}^H\mathbf{h}^o - \mathbf{h}^{oH}\widetilde{\mathbf{h}} + \|\widetilde{\mathbf{h}}\|^2 = \|\mathbf{h}^o\|^2 - 2\operatorname{Re}(\widetilde{\mathbf{h}}^H\mathbf{h}^o) + \|\widetilde{\mathbf{h}}\|^2$ and then square:
+\[
+  \|\mathbf{h}\|^4
+  = \|\mathbf{h}^o\|^4
+  - 4\,\|\mathbf{h}^o\|^2\operatorname{Re}(\widetilde{\mathbf{h}}^H\mathbf{h}^o)
+  + 4\bigl(\operatorname{Re}(\widetilde{\mathbf{h}}^H\mathbf{h}^o)\bigr)^2
+  + 2\,\|\mathbf{h}^o\|^2\|\widetilde{\mathbf{h}}\|^2
+  + \text{higher order}.
+\]
+Taking expectations with $E[\widetilde{\mathbf{h}}] = \mathbf{0}$, only even-power terms survive. The first-order terms in $\widetilde{\mathbf{h}}$ (the $-4\|\mathbf{h}^o\|^2\operatorname{Re}(\cdots)$ term) vanish. To first order in $\nu$:
+\[
+  E[\|\mathbf{h}\|^4]
+  = \|\mathbf{h}^o\|^4
+  + 4\,E\!\left[\bigl(\operatorname{Re}(\widetilde{\mathbf{h}}^H\mathbf{h}^o)\bigr)^2\right]
+  + 2\,\|\mathbf{h}^o\|^2\,E[\|\widetilde{\mathbf{h}}\|^2].
+\]
+
+For proper complex $\widetilde{\mathbf{h}}$ (i.e., $E[\widetilde{\mathbf{h}}\,\widetilde{\mathbf{h}}^T] = \mathbf{0}$), writing $z = \widetilde{\mathbf{h}}^H\mathbf{h}^o$:
+\[
+  E\bigl[(\operatorname{Re}(z))^2\bigr]
+  = \tfrac{1}{2}\,E[|z|^2]
+  = \tfrac{1}{2}\,\mathbf{h}^{oH}R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}}\,\mathbf{h}^o
+  = \tfrac{\nu}{4}\,\|\mathbf{h}'\|^2,
+\]
+where the first equality uses properness of $\widetilde{\mathbf{h}}$:
+$E[z^2] = \mathbf{h}^{oH}E[\widetilde{\mathbf{h}}\,\widetilde{\mathbf{h}}^T]\mathbf{h}^o = 0$,
+so $E[(\operatorname{Re}(z))^2] = \frac{1}{2}E[|z|^2]$.
+For the trace term:
+\[
+  E[\|\widetilde{\mathbf{h}}\|^2]
+  = \operatorname{tr}\{R_{\widetilde{\mathbf{h}}\widetilde{\mathbf{h}}}\}
+  = \tfrac{\nu}{2}\,\operatorname{tr}(R_{\mathbf{vv}}).
+\]
+Assembling:
+\[
+  \boxed{E[\|\mathbf{h}^o - \widetilde{\mathbf{h}}\|^4]
+    = \|\mathbf{h}^o\|^4
+    + \nu\bigl(\|\mathbf{h}'\|^2
+    + \|\mathbf{h}^o\|^2\operatorname{tr}(R_{\mathbf{vv}})\bigr)
+  + O(\nu^2).}
+\]
+
+\end{document}

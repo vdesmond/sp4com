@@ -1,0 +1,30 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# LaTeX build artifacts
+*.aux
+*.log
+*.out
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+*.synctex(busy)
+*.toc
+*.blg
+*.bbl
+
+# IDE
+.vscode/
+.idea/
+*.code-workspace
+
+# everything else in this workspace is course material, not part of the repo
+/*
+!/.gitignore
+!/README.md
+!/hw1/
+!/hw2/
+!/hw3/
+!/tp1/

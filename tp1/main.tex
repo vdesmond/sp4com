@@ -1,0 +1,548 @@
+\documentclass[11pt, a4paper]{article}
+
+% ============================================
+% PACKAGES
+% ============================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{dsfont}
+\usepackage[english]{babel}
+\usepackage[margin=1in, headheight=14pt]{geometry}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float}
+
+% Color definitions
+\definecolor{eurecomblue}{RGB}{0, 84, 159}
+\definecolor{codebackground}{RGB}{245, 245, 245}
+\definecolor{boxcolor}{RGB}{240, 248, 255}
+
+% Math packages
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{mathtools}
+
+% Tables
+\usepackage{booktabs}
+\usepackage{tabularx}
+
+% Code listings
+\usepackage{listings}
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebackground},
+  frame=single,
+  breaklines=true,
+  breakatwhitespace=true,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\color{blue},
+  commentstyle=\color{gray},
+  stringstyle=\color{red},
+  showstringspaces=false,
+  captionpos=b,
+  xleftmargin=2em,
+  framexleftmargin=1.5em,
+  language=Matlab
+}
+
+% Captions
+\usepackage[font=small, labelfont=bf, margin=1cm]{caption}
+\usepackage{subcaption}
+
+% Hyperlinks
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=eurecomblue,
+  citecolor=eurecomblue,
+  urlcolor=eurecomblue,
+  pdftitle={SP4COM TP1: Spatial Linear Interference Cancellation},
+  pdfauthor={Vignesh Mohan}
+}
+\usepackage[capitalize, noabbrev]{cleveref}
+
+% Custom commands
+\newcommand{\ML}{\text{ML}}
+\newcommand{\argmax}{\operatorname*{argmax}}
+\newcommand{\argmin}{\operatorname*{argmin}}
+\newcommand{\vect}[1]{\mathbf{#1}}
+
+\title{
+  \vspace*{\fill}
+  \begin{center}
+    \includegraphics[width=0.5\textwidth]{EURECOM_logo_L.png}
+  \end{center}
+  \vspace{1em}
+  {\huge \textbf{Signal Processing for Communications}} \\[0.3cm]
+  {\Large \textbf{TP1: Spatial Linear Interference Cancellation}}
+  \\[0.2cm]
+  \vspace*{\fill}
+}
+
+\author{
+  \textbf{Vignesh Mohan} \\[0.1cm]
+  \texttt{vignesh.mohan@eurecom.fr}
+}
+
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+
+\newpage
+
+% ============================================
+\section*{(a) --- Signal Generation}
+% ============================================
+
+I implement \texttt{signalgen.m} to generate the received signal matrix $\mathbf{y}$, the symbol vector $\mathbf{a}$, and the true channel $\mathbf{h}$ according to the model
+\begin{equation}
+  \boxed{\mathbf{y}[k]
+  = \underbrace{\mathbf{h}\,a[k]}_{\text{desired signal}}
+  + \underbrace{\mathbf{g}\,b[k]}_{\text{interferer}}
+  + \underbrace{\mathbf{u}[k]}_{\text{noise}},}
+  \label{eq:signal_model}
+\end{equation}
+where $\mathbf{h} = \mathbf{a}(\theta)$ and $\mathbf{g} = e^{j\pi/4}\,\mathbf{a}(\phi)$ are ULA steering vectors with half-wavelength spacing ($d = \lambda/2$), so that element $i$ of $\mathbf{a}(\theta)$ is $e^{j\pi\sin(\theta)(i-1)}$. The desired symbols $a[k]$ and interferer symbols $b[k]$ are independent unit-power QPSK signals; their powers are $\sigma_a^2 = 1$ and $\sigma_b^2 = 1/\text{SIR}_{\text{lin}}$ respectively. The noise $\mathbf{u}[k]$ is spatiotemporally white complex Gaussian with per-element variance $\sigma_u^2 = 1/\text{SNR}_{\text{lin}}$, so each real and imaginary part has variance $\sigma_u^2/2$.
+
+\begin{lstlisting}[caption={\texttt{signalgen.m} — received signal generation.}]
+function [y, a, h] = signalgen(m, M, theta, phi, SIR, SNR)
+%  generates the received signal matrix, symbol vector, and channel vector.
+%
+%   inputs
+%   ------
+%   m     : number of antennas
+%   M     : number of time samples
+%   theta : DOA of desired user w.r.t. ULA normal
+%   phi   : DOA of interferer w.r.t. ULA normal
+%   SIR   : Signal-to-Interference Ratio in dB
+%   SNR   : Signal-to-Noise Ratio per antenna in dB
+%
+%   outputs
+%   -------
+%   y     : m x M  received signal matrix
+%   a     : 1 x M  QPSK symbol vector
+%   h     : m x 1  ULA steering vector for desired user
+
+    % i'll first convert dB to linear
+    SIR_lin = 10^(SIR / 10);
+    SNR_lin = 10^(SNR / 10);
+
+    % interferer and noise powers
+    sigma_b2 = 1 / SIR_lin;
+    sigma_u2 = 1 / SNR_lin;
+
+    % here i'll compute the ULA steering vectors
+    idx = (0 : m-1)';
+    h   = exp(1j * pi * sin(theta) * idx);
+    g   = exp(1j * pi/4) * exp(1j * pi * sin(phi) * idx);
+
+    % i generate the qpsk symbols
+    s_r = 2*randi([0 1], 1, M) - 1;
+    s_i = 2*randi([0 1], 1, M) - 1;
+    a   = (s_r + 1j * s_i) / sqrt(2);
+
+    % i generate the interferer qpsk symbols
+    t_r = 2*randi([0 1], 1, M) - 1;
+    t_i = 2*randi([0 1], 1, M) - 1;
+    b   = sqrt(sigma_b2) * (t_r + 1j * t_i) / sqrt(2);
+
+    % spatiotemporally white noise
+    u = sqrt(sigma_u2 / 2) * (randn(m, M) + 1j * randn(m, M));
+
+    % received signal
+    y = h * a + g * b + u;
+
+end
+\end{lstlisting}
+
+% ============================================
+\section*{I(b) --- Matched Filter Output}
+% ============================================
+
+I compute the unbiased matched filter output
+\begin{equation}\label{eq:mf}
+  \boxed{\hat{a}[k] = \frac{1}{\|\mathbf{h}\|^2}\,\mathbf{h}^H\mathbf{y}[k],}
+\end{equation}
+and estimate the output SNR as $\widehat{\text{SNR}}_{\text{out}} = 1/\hat{\sigma}_{\tilde{a}}^2$ where $\hat{\sigma}_{\tilde{a}}^2 = \frac{1}{M}\sum_{k=1}^{M}|\tilde{a}[k]|^2$ with $\tilde{a}[k] = a[k] - \hat{a}[k]$.
+
+\medskip
+Since $\|\mathbf{h}\|^2 = m = 4$ for a ULA, the MF applies equal-weight coherent combining across antennas. It maximises SNR in white noise but performs no interference cancellation so the interferer $\mathbf{g}\,b[k]$ leaks through proportionally to $|\mathbf{h}^H\mathbf{g}|^2/m^2$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{part1b_constellation.png}
+  \caption{Unbiased MF output constellation for $M = 10000$, $\text{SNR} = 30\,\text{dB}$, across the three SIR scenarios.}
+  \label{fig:part1b}
+\end{figure}
+
+The results confirm the expected behaviour. At $\text{SIR} = 100\,\text{dB}$ the interferer is negligible and $\text{SNR}_{\text{out}} \approx 36.1\,\text{dB}$, matching the theoretical MF bound $m \cdot \text{SNR}_{\text{lin}} = 4 \times 10^3 \approx 36\,\text{dB}$. As the interferer grows, performance degrades sharply: at $\text{SIR} = 10\,\text{dB}$, $\text{SNR}_{\text{out}} \approx 10.3\,\text{dB}$, and at $\text{SIR} = -5\,\text{dB}$ the MF is overwhelmed, yielding $\text{SNR}_{\text{out}} \approx -4.6\,\text{dB}$ with the four QPSK clouds entirely washed out.
+
+% ============================================
+\section*{I(c) --- NLMS ICMF Adaptation (Known Channel)}
+% ============================================
+
+With the channel $\mathbf{h}$ assumed known, I implement the GSC-structured ICMF. The desired response and blocking filter output are
+\begin{equation}\label{eq:gsc_signals}
+  \boxed{d[k] = \frac{1}{\|\mathbf{h}\|^2}\mathbf{h}^H\mathbf{y}[k], \qquad
+  \mathbf{x}[k] = \underbrace{\mathbf{y}[k] - \mathbf{h}\,d[k]}_{=\,P_{\mathbf{h}}^\perp\,\mathbf{y}[k]},}
+\end{equation}
+where $\mathbf{x}[k]$ is signal-free by construction since $P_{\mathbf{h}}^\perp\,\mathbf{h} = \mathbf{0}$.
+
+\medskip
+The NLMS algorithm adapts the IC filter $\mathbf{f}[k]$ (a $1\times m$ row vector) as
+\begin{equation}\label{eq:nlms}
+  \boxed{\hat{a}[k] = e[k] = d[k] - \mathbf{f}[k{-}1]\,\mathbf{x}[k], \qquad
+  \mathbf{f}[k] = \mathbf{f}[k{-}1] + \frac{\bar{\mu}}{\|\mathbf{x}[k]\|^2}\,e[k]\,\mathbf{x}^H[k],}
+\end{equation}
+initialised with $\mathbf{f}[0] = \mathbf{0}_{1\times 4}$ and stepsize $\bar{\mu} = 0.01$.
+
+\begin{lstlisting}[caption={NLMS ICMF adaptation.}]
+% unbiased mf output d[k] and blocking filter output x[k]
+d = (h' * y) / h_norm2;
+x = y - h * d;
+
+% nlms adaptation
+f   = zeros(1, m);
+err = zeros(1, M);
+
+for k = 1:M
+    xk     = x(:, k);
+    err(k) = d(k) - f * xk;
+    f      = f + (mu_bar / (xk' * xk)) * err(k) * xk';
+end
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{part1c_convergence.png}
+  \caption{NLMS convergence: $20\log_{10}|e[k]|$ vs.\ $k$ for each SIR scenario. The red dashed line marks the end of the transient window at $k = 1000$.}
+  \label{fig:part1c_conv}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{part1c_constellation.png}
+  \caption{NLMS steady-state output constellation (samples $1001$--$11000$).}
+  \label{fig:part1c_cons}
+\end{figure}
+
+\medskip
+The NLMS converges within the first 1000 samples for all three scenarios. However, all three SIR values yield nearly the same $\text{SNR}_{\text{out}} \approx 20$--$21\,\text{dB}$, which is strikingly lower than the MF bound of $36\,\text{dB}$ even at $\text{SIR} = 100\,\text{dB}$. I believe this is a consequence of \emph{signal leakage}: in \eqref{eq:nlms}, the error signal $e[k] \approx a[k] + \text{noise}$ used to drive the filter update contains $a[k]$, which creates an excess MSE floor of approximately $\bar{\mu}\sigma_a^2/2 = 0.005$, independent of the SIR (as shown in the HW1 steady-state analysis). The output SNR is therefore capped at roughly $1/0.005 \approx 23\,\text{dB}$ regardless of how strong the interferer is, and the NLMS actually \emph{degrades} below the plain MF \eqref{eq:mf} at $\text{SIR} = 100\,\text{dB}$ because adaptation noise pushes $\mathbf{f}[k]$ away from the optimal $\mathbf{f}^* = \mathbf{0}$. This motivates the signal-compensated variants in~(d) and~(e).
+
+% ============================================
+\section*{I(d) --- Signal-Compensated NLMS (Known $a[k]$)}
+% ============================================
+
+I now run two ICMFs in parallel. ICMF1 adapts $\mathbf{f}[k]$ using a compensated desired response $d'[k] = d[k] - a[k]$, which removes the signal term entirely from \eqref{eq:gsc_signals}: since $d[k] = a[k] + \frac{1}{m}\mathbf{h}^H\mathbf{v}[k]$, the compensation gives $d'[k] = \frac{1}{m}\mathbf{h}^H\mathbf{v}[k]$, a pure noise signal. ICMF2 outputs the symbol estimate using the current $\mathbf{f}[k{-}1]$. Because $\mathbf{x}[k] = P_{\mathbf{h}}^\perp\mathbf{y}[k]$ is signal-free by construction, $\mathbf{x}'[k] = \mathbf{x}[k]$ is unchanged. The update becomes
+\begin{equation}\label{eq:comp_nlms}
+  \boxed{\hat{a}[k] = d[k] - \mathbf{f}[k{-}1]\,\mathbf{x}[k], \qquad
+  e'[k] = \underbrace{\bigl(d[k] - a[k]\bigr)}_{d'[k]} - \mathbf{f}[k{-}1]\,\mathbf{x}[k], \qquad
+  \mathbf{f}[k] = \mathbf{f}[k{-}1] + \frac{\bar{\mu}}{\|\mathbf{x}[k]\|^2}\,e'[k]\,\mathbf{x}^H[k].}
+\end{equation}
+
+\medskip
+Since $e'[k] = \hat{a}[k] - a[k]$ is purely the estimation error (no signal driving term), the EMSE floor from~(c) is eliminated.
+
+\begin{lstlisting}[caption={Two parallel ICMFs with signal compensation.}]
+for k = 1:M
+    xk     = x(:, k);
+    xnorm2 = real(xk' * xk);
+
+    % icmf2: symbol output using f[k-1]
+    a_hat(k) = d(k) - f * xk;
+
+    % icmf1: signal-compensated update
+    ep(k) = (d(k) - a(k)) - f * xk;
+    f     = f + (mu_bar / xnorm2) * ep(k) * xk';
+end
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{part1d_convergence.png}
+  \caption{Signal-compensated NLMS convergence: $20\log_{10}|e'[k]|$ vs.\ $k$.}
+  \label{fig:part1d_conv}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{part1d_constellation.png}
+  \caption{Signal-compensated NLMS steady-state constellation (samples $1001$--$11000$).}
+  \label{fig:part1d_cons}
+\end{figure}
+
+\medskip
+The improvement over~(c) is substantial. The compensated error $e'[k]$ now drops sharply to below $-25\,\text{dB}$ well within the 1000-sample transient window, and the steady-state SNR is now clearly SIR-dependent: $\approx 24.9\,\text{dB}$ at both $-5\,\text{dB}$ and $10\,\text{dB}$ SIR, and $\approx 36.0\,\text{dB}$ at $\text{SIR} = 100\,\text{dB}$ thus recovering the full MF bound \eqref{eq:mf} when no interferer is present.
+
+% ============================================
+\section*{I(e) --- Decision-Directed Signal-Compensated NLMS}
+% ============================================
+
+The signal compensation in \eqref{eq:comp_nlms} requires the true $a[k]$, which is unrealistic. I replace it with the hard decision
+\begin{equation}\label{eq:hard_decision}
+  \boxed{\hat{\hat{a}}[k] = \operatorname{sign}\!\bigl(\operatorname{Re}\hat{a}[k]\bigr) + j\operatorname{sign}\!\bigl(\operatorname{Im}\hat{a}[k]\bigr),}
+\end{equation}
+so that $d'[k] = d[k] - \hat{\hat{a}}[k]$. The two-ICMF structure and NLMS update are otherwise identical to~(d).
+
+\medskip
+Note that $\hat{\hat{a}}[k] \in \{\pm 1 \pm j\}$ has amplitude $\sqrt{2}$, whereas the true symbols $a[k] \in \{(\pm 1 \pm j)/\sqrt{2}\}$ have amplitude $1$. So even when the decision is correct, $d'[k] \approx a[k] - \sqrt{2}\,a[k] = (1-\sqrt{2})\,a[k]$, leaving a residual signal power of $(1-1/\sqrt{2})^2 \times 2 \approx 0.17$. This partial compensation is intentional per the TP specification.
+
+\begin{lstlisting}[caption={DD two-ICMF loop.}]
+for k = 1:M
+    xk     = x(:, k);
+    xnorm2 = real(xk' * xk);
+
+    % icmf2: soft output and hard decision using f[k-1]
+    a_hat(k) = d(k) - f * xk;
+    a_hathat = sign(real(a_hat(k))) + 1j * sign(imag(a_hat(k)));
+
+    % icmf1: dd-compensated update
+    ep(k) = (d(k) - a_hathat) - f * xk;
+    f     = f + (mu_bar / xnorm2) * ep(k) * xk';
+end
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{part1e_convergence.png}
+  \caption{DD signal-compensated NLMS convergence: $20\log_{10}|e'[k]|$ vs.\ $k$.}
+  \label{fig:part1e_conv}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{part1e_constellation.png}
+  \caption{DD NLMS steady-state constellation (samples $1001$--$11000$).}
+  \label{fig:part1e_cons}
+\end{figure}
+
+\medskip
+At $\text{SIR} = 10\,\text{dB}$ and $100\,\text{dB}$ the DD version works well, yielding $\approx 24.0\,\text{dB}$ and $28.4\,\text{dB}$ respectively which is between~(c) and~(d) as expected from the residual signal power of $\approx 0.17$. At $\text{SIR} = -5\,\text{dB}$, however, the DD approach \emph{fails to converge}: SNR$_{\text{out}} \approx 0\,\text{dB}$ and the constellation shows a multi-cluster pattern rather than 4 tight QPSK clouds. The cause is a \emph{bootstrapping failure}: at $k=1$ with $\mathbf{f}[0] = \mathbf{0}$, the initial estimate $\hat{a}[1] = d[1]$ has SNR $\approx -4.6\,\text{dB}$ (see~(b)), so the hard decisions $\hat{\hat{a}}[k]$ in \eqref{eq:hard_decision} are nearly random. The compensation therefore drives the filter in the wrong direction and it never recovers, since the decision errors perpetuate themselves. This must be a fundamental limitation of DD adaptation at low input SNR.
+
+% ============================================
+\section*{II(f) --- Training-Based LMS Channel Estimation}
+% ============================================
+
+I now drop the known-channel assumption and estimate $\mathbf{h}$ from training data using the LMS recursion
+\begin{equation}\label{eq:lms_channel}
+  \boxed{\mathbf{w}[k] = \mathbf{y}[k] - \mathbf{h}[k{-}1]\,a[k], \qquad
+  \mathbf{h}[k] = \mathbf{h}[k{-}1] + \nu\,\mathbf{w}[k]\,a^*[k],}
+\end{equation}
+initialised with $\mathbf{h}[0] = \mathbf{0}_{4\times 1}$ and stepsize $\nu = 0.1$. Since $|a[k]| = 1$ (QPSK has constant modulus), LMS and NLMS are equivalent here.
+
+\medskip
+I track the normalised squared error $\|\mathbf{h} - \mathbf{h}[k]\|^2/\|\mathbf{h}\|^2$ and report the steady-state relative estimation error
+\begin{equation}\label{eq:rel_err}
+  \boxed{\varepsilon_{\mathbf{h}} = 10\log_{10}\!\left(\frac{1}{10000\,\|\mathbf{h}\|^2}\sum_{k=1001}^{11000}\|\mathbf{h} - \mathbf{h}[k]\|^2\right).}
+\end{equation}
+
+\begin{lstlisting}[caption={LMS channel estimation loop.}]
+h_est    = zeros(m, 1);
+err_norm = zeros(1, M);
+sum_sq   = 0;
+
+for k = 1:M
+    w     = y(:, k) - h_est * a(k);
+    h_est = h_est + nu * w * conj(a(k));
+
+    sq_err      = real((h_true - h_est)' * (h_true - h_est));
+    err_norm(k) = sq_err / h_norm2;
+
+    if k > n_trans
+        sum_sq = sum_sq + sq_err;
+    end
+end
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{part2f_convergence.png}
+  \caption{LMS channel estimation: $10\log_{10}(\|\mathbf{h}-\hat{\mathbf{h}}[k]\|^2/\|\mathbf{h}\|^2)$ vs.\ $k$ for each SIR. Dashed curves are the moving-average envelopes; legend values are $\varepsilon_{\mathbf{h}}$.}
+  \label{fig:part2f}
+\end{figure}
+
+\medskip
+All three scenarios converge clearly within 1000 samples. The steady-state error $\varepsilon_{\mathbf{h}}$ in \eqref{eq:rel_err} is strongly SIR-dependent because the interference contributes to the driving noise in \eqref{eq:lms_channel}: expanding $\mathbf{w}[k] = \widetilde{\mathbf{h}}[k{-}1]\,a[k] + \mathbf{v}[k]$ with $\widetilde{\mathbf{h}} = \mathbf{h} - \mathbf{h}[k{-}1]$, the noise term $\mathbf{v}[k] = \mathbf{g}\,b[k] + \mathbf{u}[k]$ includes the interferer. At $\text{SIR} = 100\,\text{dB}$, $\varepsilon_{\mathbf{h}} \approx -42.7\,\text{dB}$, consistent with the theoretical prediction $\nu\sigma_u^2/(2-\nu) \approx \nu\sigma_u^2/2 = 0.1 \times 10^{-3}/2 = 5\times10^{-5} \to -43\,\text{dB}$. At $\text{SIR} = -5\,\text{dB}$ the interferer power $\sigma_b^2 \approx 3.16$ dominates, raising the error to $\approx -8.1\,\text{dB}$.
+
+% ============================================
+\section*{II(g) --- MUSIC-Based Channel Estimation Improvement}
+% ============================================
+
+I improve the LMS estimate from \eqref{eq:lms_channel} by exploiting the parametric ULA structure $\mathbf{h} = \mathbf{a}(\theta)$. Since $\alpha = \pi\sin\theta$ is the only unknown, I extract it from the phase of adjacent-element cross-products of $\mathbf{h}[k]$. For the true channel, $\sum_{i=1}^{3}h_i^*h_{i+1} = \sum_{i=1}^{3}e^{j\alpha} = 3e^{j\alpha}$, so
+\begin{equation}\label{eq:music}
+  \boxed{\hat{\alpha}[k] = \arg\!\left(\sum_{i=1}^{3}h_i^*[k]\,h_{i+1}[k]\right), \qquad
+  \hat{\hat{\mathbf{h}}}[k] = \mathbf{a}(\hat{\theta}[k]) = \exp\!\bigl(j\hat{\alpha}[k]\,\mathbf{n}\bigr),}
+\end{equation}
+where $\mathbf{n} = [0,1,2,3]^T$. Note that $\pi\sin(\arcsin(\hat{\alpha}/\pi)) = \hat{\alpha}$, so the steering vector simplifies directly to $\exp(j\hat{\alpha}\,\mathbf{n})$.
+
+\begin{lstlisting}[caption={MUSIC projection inside the LMS loop.}]
+% lms update
+w     = y(:, k) - h_est * a(k);
+h_est = h_est + nu * w * conj(a(k));
+
+% music projection onto ula manifold
+alpha_hat = angle(sum(conj(h_est(1:m-1)) .* h_est(2:m)));
+h_music   = exp(1j * alpha_hat * ant_idx);
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{part2g_comparison.png}
+  \caption{LMS (dashed, coloured) vs.\ MUSIC (solid, black) channel estimation error for each SIR scenario. Legend values give the steady-state relative error $\varepsilon_{\mathbf{h}}$.}
+  \label{fig:part2g}
+\end{figure}
+
+\medskip
+The MUSIC projection \eqref{eq:music} consistently improves over raw LMS by approximately $5$--$6\,\text{dB}$ across all SIR scenarios. For instance at $\text{SIR} = 100\,\text{dB}$, LMS gives $\varepsilon_{\mathbf{h}} \approx -42.8\,\text{dB}$ while MUSIC reaches $\approx -47\,\text{dB}$. The gain arises because MUSIC constrains the estimate to the one-parameter ULA manifold, effectively discarding the $2m-1 = 7$ spurious degrees of freedom that the unstructured LMS estimate carries. The improvement is consistent across SIR values since the projection step in \eqref{eq:music} operates entirely on $\mathbf{h}[k]$ regardless of the interference level.
+
+% ============================================
+\section*{III(h) --- Plain ICMF with DD Channel Estimation (Optional)}
+% ============================================
+
+I now drop the known-channel assumption entirely. The channel $\mathbf{h}$ is estimated online: for the first $500$ training samples the LMS channel recursion \eqref{eq:lms_channel} uses the true $a[k]$, while for $k > 500$ it switches to Decision-Directed (DD) mode using $\hat{a}[k]$ from the plain ICMF of~(c). The ICMF itself uses the \emph{estimated} channel $\hat{\mathbf{h}}[k]$ at each step:
+\begin{equation}\label{eq:dd_ch_h}
+  \boxed{d[k] = \frac{\hat{\mathbf{h}}^H[k{-}1]\,\mathbf{y}[k]}{\|\hat{\mathbf{h}}[k{-}1]\|^2}, \quad
+  \mathbf{x}[k] = \mathbf{y}[k] - \hat{\mathbf{h}}[k{-}1]\,d[k], \quad
+  \hat{a}[k] = e[k] = d[k] - \mathbf{f}[k{-}1]\,\mathbf{x}[k].}
+\end{equation}
+The NLMS filter update is identical to~(c), and the channel update for $k > 500$ becomes
+\begin{equation}\label{eq:dd_lms_h}
+  \mathbf{w}[k] = \mathbf{y}[k] - \hat{\mathbf{h}}[k{-}1]\,\hat{a}[k], \qquad
+  \hat{\mathbf{h}}[k] = \hat{\mathbf{h}}[k{-}1] + \nu\,\mathbf{w}[k]\,\hat{a}^*[k].
+\end{equation}
+
+\begin{lstlisting}[caption={Plain ICMF loop with DD channel estimation.}]
+for k = 1:M
+    h_est_norm2 = real(h_est' * h_est);
+
+    if h_est_norm2 < 1e-12
+        d_k = 0;  x_k = y(:, k);
+    else
+        d_k = (h_est' * y(:, k)) / h_est_norm2;
+        x_k = y(:, k) - h_est * d_k;
+    end
+    xnorm2 = real(x_k' * x_k);
+
+    % plain icmf (as in part c, but with estimated h)
+    a_hat(k) = d_k - f * x_k;
+    err(k)   = a_hat(k);
+    if xnorm2 > 1e-12
+        f = f + (mu_bar / xnorm2) * err(k) * x_k';
+    end
+
+    % channel estimation: training or dd
+    if k <= n_train
+        w = y(:, k) - h_est * a(k);
+        h_est = h_est + nu * w * conj(a(k));
+    else
+        w = y(:, k) - h_est * a_hat(k);
+        h_est = h_est + nu * w * conj(a_hat(k));
+    end
+end
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{part3h_convergence.png}
+  \caption{Part~III(h): NLMS convergence $20\log_{10}|e[k]|$ vs.\ $k$. Magenta dashed line marks the end of training ($k = 500$); red dashed line marks $k = 1000$.}
+  \label{fig:part3h_conv}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{part3h_constellation.png}
+  \caption{Part~III(h): Steady-state output constellation (samples $1001$--$11000$).}
+  \label{fig:part3h_cons}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{part3h_channel_error.png}
+  \caption{Part~III(h): Channel estimation error $10\log_{10}(\|\mathbf{h} - \hat{\mathbf{h}}[k]\|^2/\|\mathbf{h}\|^2)$ vs.\ $k$. Legend values give $\varepsilon_{\mathbf{h}}$.}
+  \label{fig:part3h_ch}
+\end{figure}
+
+\medskip
+The results reveal that joint DD channel estimation with the plain ICMF is \emph{unstable}. During the training phase ($k \le 500$), the channel estimate converges normally, matching the behaviour in~(f). However, once training ends and the noisy $\hat{a}[k]$ from the plain ICMF replaces the true $a[k]$, the channel estimate diverges for all three SIR scenarios. The divergence is most catastrophic at $\text{SIR} = 100\,\text{dB}$, where $\varepsilon_{\mathbf{h}}$ reaches extremely large positive values, while at $\text{SIR} = -5\,\text{dB}$ the divergence is slower.
+
+The most probable root cause is a positive feedback loop inherited from the signal leakage in~(c). I recall that the plain NLMS uses $e[k] = \hat{a}[k] \approx a[k] + \text{noise}$ to drive the filter update, which caps the output SNR at roughly $1/(\bar{\mu}\sigma_a^2/2) \approx 23\,\text{dB}$. When these noisy $\hat{a}[k]$ feed the channel LMS \eqref{eq:dd_lms_h}, the gradient noise corrupts $\hat{\mathbf{h}}$. A degraded $\hat{\mathbf{h}}$ then causes signal leakage through the blocking filter $P_{\hat{\mathbf{h}}}^\perp$ (since $P_{\hat{\mathbf{h}}}^\perp \mathbf{h} \neq \mathbf{0}$ when $\hat{\mathbf{h}} \neq \mathbf{h}$), further degrading the ICMF output and amplifying the error. Counterintuitively, $\text{SIR} = -5\,\text{dB}$ diverges the \emph{least} because the strong interferer provides a stable signal component in $\mathbf{x}[k]$ that anchors the NLMS filter $\mathbf{f}$, partially breaking the feedback loop. At $\text{SIR} = 100\,\text{dB}$ the optimal $\mathbf{f}^* = \mathbf{0}$, so there is nothing to anchor the filter against the signal leakage perturbations.
+
+The constellations confirm total failure with $\text{SNR}_{\text{out}}$ being negative across the board, showing no recognisable QPSK structure.
+
+% ============================================
+\section*{III(i) --- DD Signal-Compensated ICMF with DD Channel Estimation (Optional)}
+% ============================================
+
+I repeat the setup of~(h) but replace the plain ICMF with the DD signal-compensated variant from~(e). The two parallel ICMFs now use the estimated channel:
+\begin{equation}\label{eq:dd_ch_i}
+  \boxed{\hat{a}[k] = d[k] - \mathbf{f}[k{-}1]\,\mathbf{x}[k], \quad
+  \hat{\hat{a}}[k] = \operatorname{sign}(\operatorname{Re}\hat{a}[k]) + j\operatorname{sign}(\operatorname{Im}\hat{a}[k]), \quad
+  e'[k] = \bigl(d[k] - \hat{\hat{a}}[k]\bigr) - \mathbf{f}[k{-}1]\,\mathbf{x}[k],}
+\end{equation}
+where $d[k]$ and $\mathbf{x}[k]$ are computed from $\hat{\mathbf{h}}[k{-}1]$ as in \eqref{eq:dd_ch_h}. The channel LMS for $k > 500$ uses $\hat{a}[k]$ (the soft ICMF2 output).
+
+\begin{lstlisting}[caption={DD signal-compensated ICMF with DD channel estimation.}]
+for k = 1:M
+    h_est_norm2 = real(h_est' * h_est);
+
+    if h_est_norm2 < 1e-12
+        d_k = 0;  x_k = y(:, k);
+    else
+        d_k = (h_est' * y(:, k)) / h_est_norm2;
+        x_k = y(:, k) - h_est * d_k;
+    end
+    xnorm2 = real(x_k' * x_k);
+
+    % icmf2: soft output and hard decision
+    a_hat(k) = d_k - f * x_k;
+    a_hathat = sign(real(a_hat(k))) + 1j * sign(imag(a_hat(k)));
+
+    % icmf1: dd-compensated nlms update
+    ep(k) = (d_k - a_hathat) - f * x_k;
+    if xnorm2 > 1e-12
+        f = f + (mu_bar / xnorm2) * ep(k) * x_k';
+    end
+
+    % channel estimation: training or dd
+    if k <= n_train
+        w = y(:, k) - h_est * a(k);
+        h_est = h_est + nu * w * conj(a(k));
+    else
+        w = y(:, k) - h_est * a_hat(k);
+        h_est = h_est + nu * w * conj(a_hat(k));
+    end
+end
+\end{lstlisting}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{part3i_convergence.png}
+  \caption{Part~III(i): DD-compensated NLMS convergence $20\log_{10}|e'[k]|$ vs.\ $k$.}
+  \label{fig:part3i_conv}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{part3i_constellation.png}
+  \caption{Part~III(i): Steady-state output constellation (samples $1001$--$11000$).}
+  \label{fig:part3i_cons}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{part3i_channel_error.png}
+  \caption{Part~III(i): Channel estimation error $10\log_{10}(\|\mathbf{h} - \hat{\mathbf{h}}[k]\|^2/\|\mathbf{h}\|^2)$ vs.\ $k$. Legend values give $\varepsilon_{\mathbf{h}}$.}
+  \label{fig:part3i_ch}
+\end{figure}
+
+\medskip
+The DD signal compensation from~(e) substantially improves the stability of joint DD channel estimation compared to~(h). The channel estimate no longer diverges catastrophically: for $\text{SIR} = 10\,\text{dB}$ and $100\,\text{dB}$, $\varepsilon_{\mathbf{h}}$ stabilises in the low single digits (dB) rather than exploding, and the constellations recover recognisable cluster structure. This is because the compensation $d'[k] = d[k] - \hat{\hat{a}}[k]$ removes the dominant signal component from the NLMS error, weakening the positive feedback loop that destroyed~(h).
+
+Nevertheless, I will note performance is far below the known-channel results of~(e). At $\text{SIR} = 100\,\text{dB}$, $\text{SNR}_{\text{out}} \approx 5\,\text{dB}$ here versus $\approx 28\,\text{dB}$ in~(e); at $\text{SIR} = 10\,\text{dB}$, $\text{SNR}_{\text{out}} \approx 1\,\text{dB}$ versus $\approx 24\,\text{dB}$. The channel estimation error plots show a slow upward drift after training, indicating that the DD feedback is unable to maintain the channel quality achieved during training. The constellations at $\text{SIR} = 10$ and $100\,\text{dB}$ show elongated or split clusters, a signature of slowly varying phase and amplitude errors in $\hat{\mathbf{h}}[k]$. At $\text{SIR} = -5\,\text{dB}$, the DD approach fails entirely (same bootstrapping failure as in~(e), compounded by channel uncertainty).
+
+\end{document}
